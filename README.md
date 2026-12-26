@@ -8,7 +8,9 @@ Paste it in the app: **gear icon (top right) → Gemini API key → TEST**.
 The key is stored only in that browser. Do not paste it into chats or commit it to GitHub.
 
 ## 2a. Run on your computer
-Double-click `start.bat` (Windows) or run `python serve.py` → opens http://localhost:8765.
+Double-click `start.bat` (Windows) or `start.command` (Mac; the first time, right-click → Open to get past Gatekeeper), or run `python3 serve.py` → opens http://localhost:8765.
+
+**Mac, easiest:** you don't need to run anything locally. Open the GitHub Pages link in Safari → File → Add to Dock (macOS Sonoma or newer), or in Chrome click the install icon in the address bar. Chrome on Mac is more reliable for the "Jarvis" wake word.
 To install as an app: in Chrome/Edge click the **install icon** in the address bar (or menu → *Install J.A.R.V.I.S.*).
 You get a desktop / Start menu icon that opens it in its own window. The server (`start.bat`) must be running.
 

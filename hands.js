@@ -7,7 +7,7 @@
 // ===================================================================
 
 const HAND_MODEL = "models/hand_landmarker.task";
-const MP_BUNDLE = "./vendor/mediapipe/vision_bundle.mjs";
+const MP_BUNDLE = "./vendor/mediapipe/vision_bundle_esm.js";
 const MP_WASM = "vendor/mediapipe/wasm";
 
 // landmark indices
