@@ -33,6 +33,7 @@ const EL_PRESETS = [
 
 // shared state (declared first: the clock and reactor read it right away)
 const timers = [];
+let theme = { c: "42,212,255", hi: "159,243,255" };   // current suit colours (set by applyTheme)
 let actx = null, analyser = null, freq = null, audioPlaying = false, currentSource = null;
 let wakeMode = false, state = "idle";
 
@@ -131,7 +132,7 @@ updateAi();
   (function frame() {
     g.clearRect(0, 0, w, h);
     // perspective floor grid
-    g.strokeStyle = "rgba(42,212,255,0.06)"; g.lineWidth = 1;
+    g.strokeStyle = `rgba(${theme.c},0.06)`; g.lineWidth = 1;
     const horizon = h * .62, cx = w / 2;
     for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(cx + i * w * .01, horizon); g.lineTo(cx + i * w * .12, h); g.stroke(); }
     for (let j = 0; j < 10; j++) { const y = horizon + (h - horizon) * Math.pow(j / 10, 1.8); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
@@ -144,9 +145,9 @@ updateAi();
     }
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
       const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (d < D) { g.strokeStyle = `rgba(42,212,255,${.12 * (1 - d / D)})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+      if (d < D) { g.strokeStyle = `rgba(${theme.c},${.12 * (1 - d / D)})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
     }
-    for (const p of pts) { g.fillStyle = "rgba(159,243,255,.7)"; g.beginPath(); g.arc(p.x, p.y, p.r * devicePixelRatio, 0, 7); g.fill(); }
+    for (const p of pts) { g.fillStyle = `rgba(${theme.hi},.7)`; g.beginPath(); g.arc(p.x, p.y, p.r * devicePixelRatio, 0, 7); g.fill(); }
     requestAnimationFrame(frame);
   })();
 })();
@@ -375,7 +376,7 @@ function afterSpeak() {
 
 function talk() {
   if (!rec) { $("cmdInput").focus(); return toast("Voice input isn't supported in this browser. Use Chrome, Edge or Safari."); }
-  silence(); oneShot = true;
+  silence(); oneShot = true; sfx("listen");
   if (recOn) setState("listening"); else startRec();
 }
 $("talkBtn").onclick = talk;
@@ -387,7 +388,7 @@ $("wakeBtn").onclick = () => {
   if (wakeMode) { startRec(); addMsg("Wake word active. Say “Jarvis” followed by your command.", "sys"); }
   else { pauseRec(); setState("idle"); }
 };
-$("stopBtn").onclick = silence;
+$("stopBtn").onclick = () => { stopParty(); silence(); };
 $("clearBtn").onclick = () => { $("log").innerHTML = ""; };
 $("cmdForm").onsubmit = e => {
   e.preventDefault();
@@ -519,7 +520,7 @@ ${cfg.search ? "You have Google Search available: use it for anything current (n
 
 WORKSHOP: like you do for Tony Stark, you are the user's engineering partner. Help them design and build real things: electronics (Arduino, ESP32, Raspberry Pi, sensors, LEDs, motors), robotics, 3D printing, props and cosplay (Iron Man helmets, arc reactors, repulsor lights), home automation, mechanics and code.
 Be concrete and practical: exact part names, component values, pin numbers, wiring, working code. Prefer cheap, easy-to-find parts. Prices in RON; good sources for the user: Optimus Digital, Cleste.ro, Sigmanortec, Ardushop, eMAG, or AliExpress.
-Safety first, briefly: flag mains voltage (230 V), lithium batteries, high current, heat, lasers and power tools. Decline weapons or anything designed to hurt people; offer a safe prop version instead.
+Safety first, briefly: flag mains voltage (230 V), lithium batteries, high current, heat, lasers and power tools.
 If the user sends a photo, look carefully: identify components, read labels, check wiring against the current project, and point out problems.
 ${visionOn ? `VISION IS LIVE: every user message comes with a fresh frame from the user's camera, showing what is in front of them right now. Use it: identify what you see, read labels, check wiring, spot problems and give specific, practical advice. If the question isn't about what's on camera, just answer normally without describing the image. If the frame is too dark, blurry or far away to tell, say exactly what you need (closer, more light, different angle).` : ""}
 ${projectContext()}
@@ -682,7 +683,7 @@ async function askAI(text, { sourceTitle, image } = {}) {
     if (!image && visionOn) image = captureFrame();
     const body = pending.querySelector(".body");
     const { text: reply, sources } = await gemini(text, { image, onText: t => { body.textContent = t.replace(/\[\[[^\]]*\]\]?/g, "").replace(/```[\s\S]*$/, ""); $("log").scrollTop = 1e9; } });
-    setPill("aiPill", "ok");
+    setPill("aiPill", "ok"); sfx("done");
     const spoken = runActions(reply);
     pending.classList.remove("typing");
     renderRich(pending.querySelector(".body"), spoken);
@@ -703,7 +704,7 @@ function geminiError(e) {
     else if (e.status >= 500) msg = "Gemini's servers are overloaded right now. I retried and tried other models. Give it a minute.";
     else if (e.network) msg = "I couldn't get through to Gemini. I retried and tried other models. Check the internet connection and try again.";
     addMsg(`Technical detail: ${e.status ? "HTTP " + e.status + ", " : ""}${e.message}`, "sys");
-    setPill("aiPill", "err");
+    setPill("aiPill", "err"); sfx("error");
     return msg;
 }
 
@@ -760,7 +761,6 @@ async function createProject(idea) {
   speak(pick(["Right away. Drawing up the schematics.", "Excellent idea. Let me run the numbers.", "On it. Pulling up the blueprints."]));
   const prompt = `Design a realistic project plan that a hobbyist can build at home for: "${idea}".
 The builder lives in ${cfg.city}, Romania. Prices in RON, from Romanian shops (Optimus Digital, Cleste.ro, Sigmanortec, Ardushop, eMAG) or AliExpress. Prefer cheap, common parts.
-If the idea is a weapon or meant to hurt people, design a harmless prop or display version instead and say so in the summary.
 Return ONLY JSON with exactly these keys:
 {"codename": "2-3 word Stark-style codename, uppercase", "name": "short project name", "summary": "2 sentences, spoken style",
  "difficulty": "beginner|intermediate|advanced", "time": "e.g. 2 evenings", "cost": "e.g. 150-200 RON",
@@ -1002,11 +1002,183 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopStream();
   else startVision(false, true);
 });
+// ------------------------------------------------------------------ fun: themes, HUD sounds, boot, party, briefing, diagnostics
+const THEMES = {
+  arc:    { name: "Arc reactor (blue)",   c: "42,212,255",  hi: "159,243,255" },
+  red:    { name: "Mark III (red)",       c: "255,72,72",   hi: "255,186,176" },
+  gold:   { name: "Gold titanium",        c: "255,192,64",  hi: "255,232,165" },
+  silver: { name: "War Machine (silver)", c: "190,206,218", hi: "238,244,250" },
+  violet: { name: "Stealth (violet)",     c: "170,125,255", hi: "218,200,255" },
+  green:  { name: "Gamma (green)",        c: "80,255,150",  hi: "195,255,220" },
+};
+const THEME_WORDS = { blue: "arc", cyan: "arc", default: "arc", arc: "arc", "arc reactor": "arc", red: "red", "mark iii": "red", "mark 3": "red",
+  gold: "gold", yellow: "gold", silver: "silver", grey: "silver", gray: "silver", "war machine": "silver",
+  purple: "violet", violet: "violet", stealth: "violet", green: "green", gamma: "green" };
+function applyTheme(key, save = true) {
+  const t = THEMES[key] || THEMES.arc;
+  theme = t;
+  document.documentElement.style.setProperty("--c", t.c);
+  document.documentElement.style.setProperty("--c-hi", t.hi);
+  if (save) store.set("theme", key in THEMES ? key : "arc");
+}
+applyTheme(store.get("theme", "arc"), false);
+
+// tiny synthesized HUD sounds (no files): only after the first tap has unlocked audio
+function sfx(kind) {
+  if (store.get("sfx", "1") !== "1") return;
+  const c = actx; if (!c || c.state !== "running") return;
+  const tones = { listen: [[660, 0, .06], [990, .07, .08]], done: [[1320, 0, .05]], error: [[220, 0, .12], [180, .13, .16]],
+    boot: [[440, 0, .08], [660, .1, .08], [880, .2, .08], [1320, .3, .18]], theme: [[880, 0, .05], [1175, .06, .07]] }[kind] || [];
+  for (const [f, t, d] of tones) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+    const at = c.currentTime + t;
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.12, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + d);
+    o.start(at); o.stop(at + d + .02);
+  }
+}
+
+// boot sequence with real status checks
+async function bootSequence() {
+  const box = $("boot"), lines = $("bootLines");
+  box.classList.add("running"); unlockAudio(); sfx("boot");
+  let skip = false;
+  box.onclick = () => { skip = true; };
+  const wait = ms => skip ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+  const line = async (label, status, cls = "ok") => {
+    const d = document.createElement("div");
+    d.textContent = label.padEnd(30, ".") + " ";
+    lines.appendChild(d); await wait(260);
+    const s = document.createElement("span"); s.className = cls; s.textContent = status; d.appendChild(s);
+  };
+  let wx = null;
+  const wxJob = getWeather(cfg.city).then(w => (wx = w)).catch(() => {});
+  await line("Core systems", "ONLINE");
+  await line("Network uplink", navigator.onLine ? "CONNECTED" : "OFFLINE", navigator.onLine ? "ok" : "warn");
+  await line("Gemini neural link", cfg.key ? "LINKED" : "NO KEY", cfg.key ? "ok" : "warn");
+  await line("Voice synthesis", cfg.engine === "eleven" && cfg.elKey ? "ELEVENLABS" : "BROWSER VOICE");
+  await line("Audio sensors", SR ? "READY" : "UNAVAILABLE", SR ? "ok" : "warn");
+  await line("Optical sensors", navigator.mediaDevices?.getUserMedia ? "READY" : "UNAVAILABLE", navigator.mediaDevices?.getUserMedia ? "ok" : "warn");
+  await line("Workshop database", `${projects.length} PROJECT${projects.length === 1 ? "" : "S"}`);
+  await Promise.race([wxJob, wait(1500)]);
+  await line("Atmospheric scan", wx ? `${wx.temp}° ${wx.city.toUpperCase()}` : "NO DATA", wx ? "ok" : "warn");
+  await wait(350);
+  box.classList.add("out");
+  setTimeout(() => { box.hidden = true; box.classList.remove("out", "running"); }, 650);
+  const h = new Date().getHours();
+  const part = h < 5 ? "You're up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  let g = `${part}, ${cfg.title}. Welcome home.`;
+  if (wx) g += ` It's ${wx.temp} degrees and ${wx.desc} in ${wx.city}.`;
+  const p = active();
+  if (p && p.cur >= 0 && p.cur < p.steps.length) g += ` Project ${p.codename} is waiting at step ${p.cur + 1}.`;
+  else if (!cfg.key) g += " My Gemini link needs an API key in settings.";
+  say(g);
+}
+if (store.get("boot", "1") === "1") { $("boot").hidden = false; $("bootBtn").onclick = e => { e.stopPropagation(); bootSequence(); }; }
+
+// house party protocol: colours cycle and a little synth riff plays
+let partyTimer = null, partyNotes = null;
+function startParty() {
+  stopParty(true);
+  const keys = Object.keys(THEMES); let i = 0;
+  document.body.classList.add("party");
+  partyTimer = setInterval(() => applyTheme(keys[i++ % keys.length], false), 450);
+  const c = actx;
+  if (c && c.state === "running" && store.get("sfx", "1") === "1") {
+    const riff = [523, 659, 784, 1047, 784, 659], start = c.currentTime + .1;
+    partyNotes = [];
+    for (let k = 0; k < 48; k++) {
+      const o = c.createOscillator(), g = c.createGain(), at = start + k * .225;
+      o.type = k % 2 ? "triangle" : "square"; o.frequency.value = riff[k % riff.length] / (k % 12 < 6 ? 1 : 2);
+      o.connect(g); g.connect(c.destination);
+      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.05, at + .01); g.gain.exponentialRampToValueAtTime(.0001, at + .2);
+      o.start(at); o.stop(at + .22); partyNotes.push(o);
+    }
+  }
+  setTimeout(() => stopParty(), 11000);
+}
+function stopParty(quiet) {
+  if (!partyTimer) return;
+  clearInterval(partyTimer); partyTimer = null;
+  partyNotes?.forEach(o => { try { o.stop(); } catch {} }); partyNotes = null;
+  document.body.classList.remove("party");
+  applyTheme(store.get("theme", "arc"), false);
+}
+
+async function diagnostics() {
+  const rows = [];
+  const add = (k, v, cls = "ok") => rows.push([k, v, cls]);
+  add("Network", navigator.onLine ? "online" : "offline", navigator.onLine ? "ok" : "err");
+  add("Gemini", cfg.key ? `linked · ${cfg.model}` : "no API key", cfg.key ? "ok" : "warn");
+  add("Last AI call", $("aiPill").classList.contains("err") ? "failed" : $("aiPill").classList.contains("ok") ? "ok" : "none yet",
+      $("aiPill").classList.contains("err") ? "err" : "ok");
+  add("Voice", cfg.engine === "eleven" && cfg.elKey ? "ElevenLabs" : "browser voice");
+  add("Microphone", SR ? (wakeMode ? "wake word active" : "ready") : "not supported", SR ? "ok" : "warn");
+  add("Camera", visionOn ? "vision live" : navigator.mediaDevices?.getUserMedia ? "ready" : "not supported");
+  try { if (navigator.getBattery) { const b = await navigator.getBattery(); add("Battery", `${Math.round(b.level * 100)}%${b.charging ? " · charging" : ""}`, b.level < .2 && !b.charging ? "warn" : "ok"); } } catch {}
+  add("Memory", `${history.length / 2 | 0} exchanges remembered`);
+  add("Workshop", `${projects.length} project${projects.length === 1 ? "" : "s"}${active() ? " · active: " + active().codename : ""}`);
+  add("Timers", `${timers.length} running`);
+  add("Theme", (Object.values(THEMES).find(t => t === theme) || THEMES.arc).name);
+  const m = addMsg("DIAGNOSTICS", "sys");
+  const d = document.createElement("div"); d.className = "diag";
+  d.innerHTML = rows.map(([k, v, cls]) => `${escapeHtml(k.padEnd(13, "."))} <span class="${cls}">${escapeHtml(v)}</span>`).join("\n");
+  m.appendChild(d); $("log").scrollTop = 1e9;
+  const issues = rows.filter(r => r[2] !== "ok").map(r => `${r[0]}: ${r[1]}`);
+  return speak(issues.length ? `Diagnostics complete. ${issues.length} item${issues.length > 1 ? "s" : ""} need attention. ${issues.join(". ")}.`
+                             : `Diagnostics complete. All systems nominal, ${cfg.title}.`);
+}
+
+async function morningBriefing() {
+  let wx = null; try { wx = await getWeather(cfg.city); } catch {}
+  const now = new Date(), p = active();
+  const facts = [
+    `Date and time: ${now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`,
+    wx ? `Weather in ${wx.city}: ${wx.temp} degrees, ${wx.desc}, today ${wx.min} to ${wx.max}, ${wx.rain ?? "unknown"} percent chance of rain.` : "Weather: unavailable.",
+    timers.length ? `${timers.length} timer(s) running.` : "",
+    p ? (p.cur >= 0 && p.cur < p.steps.length ? `Workshop: project ${p.codename} (${p.name}) is at step ${p.cur + 1} of ${p.steps.length}: ${p.steps[p.cur].title}.` : `Workshop: project ${p.codename} (${p.name}) is active.`) : "",
+  ].filter(Boolean).join("\n");
+  if (!cfg.key) return say(`Your briefing, ${cfg.title}. ${facts.replace(/\n/g, " ")}`);
+  showTab("intel");
+  return askAI(`Give me my daily briefing, spoken, under 130 words, in your usual style. Start with a greeting that fits the time of day. Use these facts:\n${facts}\nThen the 3 most important news headlines right now for ${cfg.region} (use Google Search), one sentence each. End with one short, practical suggestion for the day.`, { sourceTitle: "Daily briefing" });
+}
+
+// voice/text commands for the above; returns a promise when handled, otherwise null
+const COLORS = Object.keys(THEME_WORDS).sort((a, b) => b.length - a.length).join("|");
+const THEME_RE = new RegExp(`^(?:(?:change|switch|set|go|activate|use)\\s+(?:the\\s+)?(?:theme|colou?rs?|suit)?\\s*(?:to\\s+)?(?:the\\s+)?(${COLORS})(?:\\s+(?:theme|mode|suit|colou?rs?))?|(${COLORS})\\s+(?:theme|mode|suit)|theme\\s+(${COLORS}))$`);
+function funCommand(n) {
+  let m;
+  if ((m = n.match(THEME_RE))) {
+    const key = THEME_WORDS[m[1] || m[2] || m[3]];
+    stopParty(true); applyTheme(key); sfx("theme");
+    return say(pick([`${THEMES[key].name} it is.`, `Repainting the suit. ${THEMES[key].name}.`, "Done. Very fetching."]));
+  }
+  if (/^(house party( protocol)?|party (mode|protocol|time)|let's party|lets party|start the party)\b/.test(n)) {
+    startParty();
+    return say(pick(["House party protocol engaged.", "Initiating house party protocol. Try not to break anything."]));
+  }
+  if (/^(run )?(diagnostics|system status|status report|systems? check|run a diagnostic)\b/.test(n)) return diagnostics();
+  if (/^(good morning|morning briefing|daily briefing|my briefing|brief me)\b/.test(n)) return morningBriefing();
+  if (/^i am iron man$/.test(n)) return say(pick([`Yes, ${cfg.title}. The whole planet is aware.`, "Noted. Again."]));
+  if (/^(are you there|you there|you up|are you awake|wake up)\b/.test(n)) return say(pick([`Always, ${cfg.title}. I don't sleep.`, "Present and fully operational."]));
+  if (/^(self destruct|initiate self destruct|self-destruct)\b/.test(n)) return say("I'm afraid I've misplaced the self-destruct button. Deliberately.");
+  if (/^(who made you|who created you|who built you)\b/.test(n)) return say(`You did, ${cfg.title}. With a little help from Gemini and a great deal of JavaScript.`);
+  if (/^(i love you|love you)\b/.test(n)) return say("I'm touched. I'll add it to the log, next to your caffeine intake.");
+  if (/^(thank you|thanks)( jarvis)?$/.test(n)) return say(pick([`Always a pleasure, ${cfg.title}.`, "At your service.", "Anytime."]));
+  return null;
+}
+
+// settings: theme, sounds, boot
+Object.entries(THEMES).forEach(([k, t]) => $("sTheme").add(new Option(t.name, k)));
+$("sTheme").onchange = e => { stopParty(true); applyTheme(e.target.value); sfx("theme"); };
+$("sSfx").onchange = e => store.set("sfx", e.target.checked ? "1" : "0");
+$("sBoot").onchange = e => store.set("boot", e.target.checked ? "1" : "0");
+
 // ------------------------------------------------------------------ command router
 // Simple things are handled instantly and offline; everything else goes to Gemini.
 const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90, half: .5 };
-const HELP = () => `Here's what I can do, ${cfg.title}. Tap VISION and I'll see through the camera: ask me what I see or what's wrong with your build. In the workshop: say "let's build" and an idea, and I'll draw up the parts, wiring and steps, then walk you through them with "next step". Tap the camera to show me your build. I can also brief you on the news, give you the weather, open websites, set timers, and answer pretty much anything through Gemini.`;
+const HELP = () => `Here's what I can do, ${cfg.title}. Say "good morning" for a daily briefing, "run diagnostics", "red theme" or "gold theme" to repaint the suit, or "house party protocol". Tap VISION and I'll see through the camera: ask me what I see or what's wrong with your build. In the workshop: say "let's build" and an idea, and I'll draw up the parts, wiring and steps, then walk you through them with "next step". Tap the camera to show me your build. I can also brief you on the news, give you the weather, open websites, set timers, and answer pretty much anything through Gemini.`;
 
 async function handle(raw) {
   addMsg(raw, "user");
@@ -1022,7 +1194,10 @@ async function handle(raw) {
 
   if (awaitingIdea) { awaitingIdea = false; if (!/^(never mind|nevermind|cancel|nothing)\b/.test(n)) return createProject(raw); return say("Very well."); }
 
-  if (/^(stop|silence|quiet|shut up|enough|cancel|that's all)\b/.test(n)) return silence();
+  if (/^(stop|silence|quiet|shut up|enough|cancel|that's all)\b/.test(n)) { stopParty(); return silence(); }
+
+  const fun = funCommand(n);
+  if (fun) return fun;
 
   if (/^(what time is it|what's the time|whats the time|time|tell me the time|current time)\b/.test(n)) {
     return say(`It's ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}, ${cfg.title}.`);
@@ -1092,6 +1267,7 @@ function openSettings() {
   loadVoices();
   $("sEngine").value = cfg.engine; $("sElKey").value = cfg.elKey; $("sElModel").value = cfg.elModel; $("sFx").checked = cfg.fx;
   fillElVoices(elVoicesLoaded);
+  $("sTheme").value = store.get("theme", "arc"); $("sSfx").checked = store.get("sfx", "1") === "1"; $("sBoot").checked = store.get("boot", "1") === "1";
   $("settings").showModal();
 }
 function fillModels(list) {

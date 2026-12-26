@@ -35,6 +35,14 @@ The camera stops automatically when the app goes to the background.
 - Camera button (or "look at this", then tap the camera) → send a photo of your build; JARVIS checks it against the current step.
 - "List projects", "Switch to <name>", NEW / DEL buttons in the panel.
 
+## Fun stuff
+- **Boot sequence**: tap INITIALIZE on start; it checks the real status of every system, then greets you (also unlocks sound on iPad). Turn off in settings.
+- **Suit themes**: "red theme", "gold theme", "switch to war machine", "stealth mode", "green theme", "blue theme" (or ⚙️ → Suit theme).
+- **"House party protocol"**: the interface cycles colours with a little synth riff. "Stop" ends it.
+- **"Good morning"** / "daily briefing": weather, your project, 3 headlines and a tip for the day.
+- **"Run diagnostics"**: real status of network, AI, voice, mic, camera, battery (where the browser allows), memory, projects, timers.
+- HUD sound effects (toggle in settings) and a few easter eggs: try "I am Iron Man", "are you there?", "self destruct".
+
 ## Commands
 Anything you say goes to Gemini, except these, which are instant:
 - "What time is it?", "What's the date?"

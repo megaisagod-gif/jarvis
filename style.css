@@ -1,11 +1,13 @@
 :root {
   --bg: #02070c;
   --bg2: #061520;
-  --cyan: #2ad4ff;
-  --cyan-hi: #9ff3ff;
-  --cyan-dim: rgba(42, 212, 255, .45);
-  --line: rgba(42, 212, 255, .28);
-  --line-soft: rgba(42, 212, 255, .12);
+  --c: 42, 212, 255;          /* theme colour (r, g, b): changed by suit themes */
+  --c-hi: 159, 243, 255;
+  --cyan: rgb(var(--c));
+  --cyan-hi: rgb(var(--c-hi));
+  --cyan-dim: rgba(var(--c), .45);
+  --line: rgba(var(--c), .28);
+  --line-soft: rgba(var(--c), .12);
   --glass: rgba(4, 22, 34, .55);
   --text: #d6f6ff;
   --muted: #6aa6bb;
@@ -34,14 +36,14 @@ body {
 #bg { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; }
 .scanlines {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(42,212,255,.025) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(0deg, rgba(var(--c),.025) 0 1px, transparent 1px 3px);
 }
 
 /* ---------- HUD header ---------- */
 .hud {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 6px 14px; border: 1px solid var(--line-soft);
-  background: linear-gradient(90deg, transparent, rgba(42,212,255,.06), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--c),.06), transparent);
   clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
 }
 .brand { font-family: Orbitron, sans-serif; font-weight: 700; letter-spacing: .35em; color: var(--cyan); text-shadow: 0 0 12px var(--cyan-dim); }
@@ -66,11 +68,11 @@ body {
 }
 .panel {
   position: relative; display: flex; flex-direction: column; min-height: 0;
-  background: linear-gradient(160deg, rgba(42,212,255,.07), var(--glass) 40%);
+  background: linear-gradient(160deg, rgba(var(--c),.07), var(--glass) 40%);
   border: 1px solid var(--line);
   backdrop-filter: blur(4px);
   clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
-  box-shadow: inset 0 0 40px rgba(42,212,255,.05);
+  box-shadow: inset 0 0 40px rgba(var(--c),.05);
 }
 .panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--cyan); pointer-events: none; }
 .panel::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
@@ -87,7 +89,7 @@ body {
   background: transparent; color: var(--cyan); border: 1px solid var(--line);
   font: 11px "Share Tech Mono", monospace; letter-spacing: .15em; padding: 4px 10px; cursor: pointer;
 }
-.mini:hover { background: rgba(42,212,255,.15); }
+.mini:hover { background: rgba(var(--c),.15); }
 
 /* ---------- intel widgets ---------- */
 .widget { border-left: 2px solid var(--line); padding: 4px 0 4px 12px; margin-bottom: 18px; }
@@ -108,15 +110,15 @@ body {
 /* ---------- reactor ---------- */
 .core-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
 .reactor { position: relative; width: min(52vh, 100%, 440px); aspect-ratio: 1; cursor: pointer; outline: none; }
-.reactor-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 12px rgba(42,212,255,.35)); }
+.reactor-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 12px rgba(var(--c),.35)); }
 .ring-thin { fill: none; stroke: var(--cyan-dim); stroke-width: 1; }
 .ring-arc { fill: none; stroke: var(--cyan); stroke-width: 2; }
-.ring-thick { fill: none; stroke: rgba(42,212,255,.35); stroke-width: 10; }
-.core-inner { fill: #e9fdff; filter: drop-shadow(0 0 20px #9ff3ff); }
+.ring-thick { fill: none; stroke: rgba(var(--c),.35); stroke-width: 10; }
+.core-inner { fill: #e9fdff; filter: drop-shadow(0 0 20px var(--cyan-hi)); }
 .tick { stroke: var(--cyan-dim); stroke-width: 1.5; }
 .tick.major { stroke: var(--cyan); stroke-width: 2.5; }
 .bar { stroke: var(--cyan); stroke-width: 3; stroke-linecap: round; opacity: .85; }
-.seg { fill: rgba(42,212,255,.18); stroke: var(--cyan); stroke-width: 1; }
+.seg { fill: rgba(var(--c),.18); stroke: var(--cyan); stroke-width: 1; }
 .spin-slow, .spin-mid, .spin-fast, .spin-rev { transform-origin: 200px 200px; }
 .spin-slow { animation: spin 60s linear infinite; }
 .spin-rev { animation: spin 90s linear infinite reverse; }
@@ -131,7 +133,7 @@ body {
 .reactor.thinking .core-glow { animation: breathe .6s ease-in-out infinite; }
 .reactor.speaking .core-glow { opacity: 1; }
 @keyframes breathe { 50% { transform: scale(1.18); } }
-.reactor:hover .reactor-svg { filter: drop-shadow(0 0 22px rgba(42,212,255,.6)); }
+.reactor:hover .reactor-svg { filter: drop-shadow(0 0 22px rgba(var(--c),.6)); }
 .reactor-label {
   position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
   font-size: 12px; letter-spacing: .4em; color: var(--cyan); white-space: nowrap;
@@ -140,14 +142,14 @@ body {
 
 .controls { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
 .btn {
-  background: rgba(42,212,255,.06); color: var(--text); border: 1px solid var(--line);
+  background: rgba(var(--c),.06); color: var(--text); border: 1px solid var(--line);
   font: 600 13px Orbitron, sans-serif; letter-spacing: .2em; padding: 10px 18px; cursor: pointer;
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   display: inline-flex; align-items: center; gap: 8px;
 }
-.btn:hover { background: rgba(42,212,255,.18); color: #fff; }
+.btn:hover { background: rgba(var(--c),.18); color: #fff; }
 .btn.primary { border-color: var(--cyan); color: var(--cyan-hi); }
-.btn.on { background: rgba(42,212,255,.3); color: #fff; box-shadow: inset 0 0 18px rgba(42,212,255,.4); }
+.btn.on { background: rgba(var(--c),.3); color: #fff; box-shadow: inset 0 0 18px rgba(var(--c),.4); }
 .btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
 
 /* ---------- comms log ---------- */
@@ -155,7 +157,7 @@ body {
 .msg { max-width: 94%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .who { font: 10px "Share Tech Mono", monospace; letter-spacing: .25em; color: var(--muted); margin-bottom: 2px; }
 .msg.user { align-self: flex-end; text-align: right; }
-.msg.user .body { background: rgba(42,212,255,.12); padding: 7px 12px; display: inline-block; text-align: left;
+.msg.user .body { background: rgba(var(--c),.12); padding: 7px 12px; display: inline-block; text-align: left;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
 .msg.jarvis .body { border-left: 2px solid var(--cyan); padding: 2px 0 2px 12px; }
 .msg.jarvis .who { color: var(--cyan); }
@@ -191,14 +193,14 @@ body {
 /* ---------- workshop ---------- */
 .blueprint {
   background-image:
-    linear-gradient(rgba(42,212,255,.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(42,212,255,.07) 1px, transparent 1px),
-    linear-gradient(rgba(42,212,255,.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(42,212,255,.03) 1px, transparent 1px);
+    linear-gradient(rgba(var(--c),.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--c),.07) 1px, transparent 1px),
+    linear-gradient(rgba(var(--c),.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--c),.03) 1px, transparent 1px);
   background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
 }
 .ws-bar { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line-soft); }
-.ws-bar select { flex: 1; min-width: 0; background: rgba(42,212,255,.06); color: var(--text); border: 1px solid var(--line); font: 12px "Share Tech Mono", monospace; padding: 4px 6px; }
+.ws-bar select { flex: 1; min-width: 0; background: rgba(var(--c),.06); color: var(--text); border: 1px solid var(--line); font: 12px "Share Tech Mono", monospace; padding: 4px 6px; }
 .ws-bar select option { background: #041420; }
 .mini.danger { color: var(--red); border-color: rgba(255,90,90,.4); }
 .ws-code { font: 12px "Share Tech Mono", monospace; color: var(--amber); letter-spacing: .3em; }
@@ -206,13 +208,13 @@ body {
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .chip { font: 11px "Share Tech Mono", monospace; border: 1px solid var(--line); padding: 2px 8px; color: var(--cyan-hi); }
 .ws-h { font: 11px "Share Tech Mono", monospace; color: var(--muted); letter-spacing: .25em; margin: 18px 0 6px; border-bottom: 1px solid var(--line-soft); padding-bottom: 3px; }
-.progress { height: 4px; background: rgba(42,212,255,.12); margin-top: 6px; }
+.progress { height: 4px; background: rgba(var(--c),.12); margin-top: 6px; }
 .progress i { display: block; height: 100%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: width .4s; }
 .step { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 7px 6px; border-left: 2px solid transparent; cursor: pointer; }
 .step input { accent-color: var(--cyan); margin-top: 4px; }
 .step b { font-weight: 600; display: block; }
 .step span { color: var(--muted); font-size: 14px; display: none; white-space: pre-wrap; }
-.step.cur { border-left-color: var(--cyan); background: rgba(42,212,255,.08); }
+.step.cur { border-left-color: var(--cyan); background: rgba(var(--c),.08); }
 .step.cur span, .step.open span { display: block; color: var(--text); }
 .step.done b { text-decoration: line-through; color: var(--muted); }
 table.ws { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -223,8 +225,8 @@ table.ws td.pr { text-align: right; white-space: nowrap; font-family: "Share Tec
 .ws-list { margin: 0; padding-left: 18px; }
 .ws-list.warn li { color: var(--amber); }
 .ideas { display: grid; gap: 8px; margin-top: 12px; }
-.ideas button { text-align: left; background: rgba(42,212,255,.06); border: 1px solid var(--line); color: var(--text); padding: 9px 12px; font: 15px Rajdhani, sans-serif; cursor: pointer; }
-.ideas button:hover { border-color: var(--cyan); background: rgba(42,212,255,.15); }
+.ideas button { text-align: left; background: rgba(var(--c),.06); border: 1px solid var(--line); color: var(--text); padding: 9px 12px; font: 15px Rajdhani, sans-serif; cursor: pointer; }
+.ideas button:hover { border-color: var(--cyan); background: rgba(var(--c),.15); }
 .ideas button small { display: block; color: var(--muted); font-family: "Share Tech Mono", monospace; font-size: 11px; }
 
 /* ---------- vision (live camera) ---------- */
@@ -244,12 +246,29 @@ table.ws td.pr { text-align: right; white-space: nowrap; font-family: "Share Tec
 .v-label { position: absolute; top: 18px; left: 24px; font-size: 11px; letter-spacing: .25em; color: var(--cyan-hi); text-shadow: 0 0 6px #000; display: flex; align-items: center; gap: 6px; }
 .v-label i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); animation: blink 1.2s infinite; }
 .v-flip { position: absolute; top: 14px; right: 18px; background: rgba(0,0,0,.45); }
-.v-flash { position: absolute; inset: 0; background: rgba(159,243,255,.5); opacity: 0; pointer-events: none; }
+.v-flash { position: absolute; inset: 0; background: rgba(var(--c-hi),.5); opacity: 0; pointer-events: none; }
 .v-flash.go { animation: vflash .45s ease-out; }
 @keyframes vflash { from { opacity: 1; } to { opacity: 0; } }
 .core-zone.vision-on .reactor { width: min(15vh, 130px); margin-top: 10px; }
 .core-zone.vision-on .reactor-label { display: none; }
 .core-zone.vision-on .interim { margin-top: 6px; }
+
+/* ---------- boot sequence ---------- */
+.boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(var(--c), .12), transparent 70%), #01050a; transition: opacity .6s; }
+.boot[hidden] { display: none; }
+.boot.out { opacity: 0; pointer-events: none; }
+.boot-inner { width: min(520px, 100%); text-align: center; }
+.boot-title { font: 700 clamp(28px, 6vw, 46px) Orbitron, sans-serif; letter-spacing: .4em; color: var(--cyan); text-shadow: 0 0 24px rgba(var(--c), .6); }
+.boot-sub { color: var(--muted); letter-spacing: .3em; font-size: 12px; margin: 6px 0 26px; }
+.boot-lines { text-align: left; min-height: 150px; font-size: 13px; line-height: 1.8; color: var(--text); margin-bottom: 22px; }
+.boot-lines .ok { color: var(--green); } .boot-lines .warn { color: var(--amber); }
+.boot.running #bootBtn { visibility: hidden; }
+
+/* party mode: colours glide between themes */
+body.party .panel, body.party .reactor-svg, body.party .hud { transition: color .4s, border-color .4s; }
+.diag { font: 12.5px/1.6 "Share Tech Mono", monospace; white-space: pre-wrap; margin-top: 6px; }
+.diag .ok { color: var(--green); } .diag .warn { color: var(--amber); } .diag .err { color: var(--red); }
 
 /* rich replies: code + photos */
 .msg pre { background: rgba(0,0,0,.45); border: 1px solid var(--line); padding: 10px; overflow-x: auto; font: 12.5px/1.45 "Share Tech Mono", monospace; white-space: pre; margin: 8px 0 0; position: relative; }
@@ -271,7 +290,7 @@ dialog::backdrop { background: rgba(0, 6, 10, .75); backdrop-filter: blur(3px); 
 .settings-body small { color: var(--muted); font-weight: 400; }
 .s-sec { color: var(--cyan); font-size: 11px; letter-spacing: .3em; border-top: 1px solid var(--line-soft); padding-top: 12px; margin-top: 4px; }
 .settings-body input:not([type=checkbox]):not([type=range]), .settings-body select {
-  background: rgba(42,212,255,.06); color: var(--text); border: 1px solid var(--line);
+  background: rgba(var(--c),.06); color: var(--text); border: 1px solid var(--line);
   padding: 9px 10px; font: 15px Rajdhani, sans-serif; width: 100%; min-width: 0;
 }
 .settings-body select option { background: #041420; }
@@ -305,7 +324,7 @@ dialog::backdrop { background: rgba(0, 6, 10, .75); backdrop-filter: blur(3px); 
     flex: 1; background: transparent; border: 1px solid var(--line-soft); color: var(--muted);
     font: 11px Orbitron, sans-serif; letter-spacing: .3em; padding: 7px;
   }
-  .tabs button.active { color: var(--cyan); border-color: var(--cyan); background: rgba(42,212,255,.1); }
+  .tabs button.active { color: var(--cyan); border-color: var(--cyan); background: rgba(var(--c),.1); }
   .panel { grid-row: 4; grid-column: 1; }
   .core-zone { grid-column: 1; }
   .panel:not(.active) { display: none; }

@@ -90,9 +90,9 @@
         <defs>
           <radialGradient id="coreGlow">
             <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="30%" stop-color="#9ff3ff"/>
-            <stop offset="60%" stop-color="#2ad4ff" stop-opacity=".55"/>
-            <stop offset="100%" stop-color="#2ad4ff" stop-opacity="0"/>
+            <stop offset="30%" style="stop-color: var(--cyan-hi)"/>
+            <stop offset="60%" style="stop-color: var(--cyan)" stop-opacity=".55"/>
+            <stop offset="100%" style="stop-color: var(--cyan)" stop-opacity="0"/>
           </radialGradient>
         </defs>
         <g class="spin-slow"><circle cx="200" cy="200" r="190" class="ring-thin" stroke-dasharray="2 6"/></g>
@@ -200,12 +200,28 @@
         <select id="sVoice"></select>
       </label>
       <label>Speech rate <input id="sRate" type="range" min="0.7" max="1.4" step="0.05"></label>
+      <div class="s-sec mono">INTERFACE</div>
+      <label>Suit theme
+        <select id="sTheme"></select>
+      </label>
+      <label><span><input type="checkbox" id="sSfx"> HUD sound effects</span></label>
+      <label><span><input type="checkbox" id="sBoot"> Boot sequence on start</span></label>
       <button type="button" class="btn" id="sForget">ERASE MEMORY</button>
     </div>
   </form>
 </dialog>
 
 <div class="toast" id="toast"></div>
+
+<!-- boot sequence: also the first tap that lets the browser play sound -->
+<div class="boot" id="boot" hidden>
+  <div class="boot-inner">
+    <div class="boot-title">J.A.R.V.I.S.</div>
+    <div class="boot-sub mono">STARK OS · MK-II</div>
+    <div class="boot-lines mono" id="bootLines"></div>
+    <button class="btn primary" id="bootBtn" type="button">INITIALIZE</button>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>
