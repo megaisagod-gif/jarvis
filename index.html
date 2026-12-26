@@ -115,6 +115,7 @@
     <div class="controls">
       <button class="btn primary" id="talkBtn"><span class="dot"></span>TALK</button>
       <button class="btn" id="wakeBtn" title="Always listen for 'Jarvis'">WAKE WORD</button>
+      <button class="btn" id="handsBtn" title="Control JARVIS with hand gestures">HANDS</button>
       <button class="btn" id="visionBtn" title="Let JARVIS see through the camera">VISION</button>
       <button class="btn" id="stopBtn">SILENCE</button>
     </div>
@@ -213,6 +214,15 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- hand control: camera preview with skeleton + on-screen cursor -->
+<div class="hands" id="hands" hidden>
+  <video id="handVideo" playsinline muted autoplay></video>
+  <canvas id="handCanvas"></canvas>
+  <div class="h-label mono" id="handLabel">HAND CONTROL</div>
+  <div class="h-chip mono" id="handChip" hidden></div>
+</div>
+<div class="hand-cursor" id="handCursor" hidden><i></i></div>
+
 <!-- boot sequence: also the first tap that lets the browser play sound -->
 <div class="boot" id="boot" hidden>
   <div class="boot-inner">
@@ -224,5 +234,6 @@
 </div>
 
 <script src="app.js"></script>
+<script src="hands.js"></script>
 </body>
 </html>

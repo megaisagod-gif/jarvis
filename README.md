@@ -35,6 +35,22 @@ The camera stops automatically when the app goes to the background.
 - Camera button (or "look at this", then tap the camera) → send a photo of your build; JARVIS checks it against the current step.
 - "List projects", "Switch to <name>", NEW / DEL buttons in the panel.
 
+## Hand control (HANDS button, or say "hand control")
+Uses the front camera. Google's MediaPipe model finds 21 points on your hand (bundled in the app, Apache 2.0, see `vendor/mediapipe/LICENSE`); the gesture logic on top is custom (`hands.js`): 3D joint angles, so it works with the hand tilted; One Euro smoothing for a steady cursor; a 5-frame vote so one bad frame can't trigger anything.
+
+| Gesture | Action |
+|---|---|
+| ☝️ Point (index finger) | moves the cursor |
+| 🤏 Quick pinch (thumb + index) | tap whatever is under the cursor |
+| 🤏 Pinch, hold and move | scroll |
+| ✋ Open palm, hold still ~1 s | TALK |
+| ✋ Open palm, fast sideways swipe | switch panels |
+| ✊ Fist, hold | silence |
+| 👍 Thumbs up, hold | next workshop step |
+| ✌️ Peace sign, hold | next suit theme |
+
+Say **"calibrate my hands"** to tune the pinch to your hand. "Hand control off" stops it. Hand control and VISION share the camera, so turning one on pauses the other. First start downloads ~23 MB (model + engine), then it is cached.
+
 ## Fun stuff
 - **Boot sequence**: tap INITIALIZE on start; it checks the real status of every system, then greets you (also unlocks sound on iPad). Turn off in settings.
 - **Suit themes**: "red theme", "gold theme", "switch to war machine", "stealth mode", "green theme", "blue theme" (or ⚙️ → Suit theme).

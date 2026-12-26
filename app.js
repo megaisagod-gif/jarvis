@@ -962,6 +962,7 @@ async function startVision(fromVoice = false, quiet = false) {
   if (!navigator.mediaDevices?.getUserMedia) return say("This browser can't give me camera access. It needs HTTPS and a modern browser.");
   try {
     stopStream();
+    if (typeof HAND !== "undefined" && (HAND.on || HAND.loading)) { stopHands(true); addMsg("Hand control paused: vision needs the camera.", "sys"); }
     visionStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
     const v = $("visionVideo");
     v.srcObject = visionStream;
@@ -1178,7 +1179,7 @@ $("sBoot").onchange = e => store.set("boot", e.target.checked ? "1" : "0");
 // Simple things are handled instantly and offline; everything else goes to Gemini.
 const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90, half: .5 };
-const HELP = () => `Here's what I can do, ${cfg.title}. Say "good morning" for a daily briefing, "run diagnostics", "red theme" or "gold theme" to repaint the suit, or "house party protocol". Tap VISION and I'll see through the camera: ask me what I see or what's wrong with your build. In the workshop: say "let's build" and an idea, and I'll draw up the parts, wiring and steps, then walk you through them with "next step". Tap the camera to show me your build. I can also brief you on the news, give you the weather, open websites, set timers, and answer pretty much anything through Gemini.`;
+const HELP = () => `Here's what I can do, ${cfg.title}. Tap HANDS for gesture control: point to move the cursor, pinch to tap, hold an open palm to talk, a fist to silence me, thumbs up for the next step, swipe to switch panels. Say "good morning" for a daily briefing, "run diagnostics", "red theme" or "gold theme" to repaint the suit, or "house party protocol". Tap VISION and I'll see through the camera: ask me what I see or what's wrong with your build. In the workshop: say "let's build" and an idea, and I'll draw up the parts, wiring and steps, then walk you through them with "next step". Tap the camera to show me your build. I can also brief you on the news, give you the weather, open websites, set timers, and answer pretty much anything through Gemini.`;
 
 async function handle(raw) {
   addMsg(raw, "user");
@@ -1196,7 +1197,7 @@ async function handle(raw) {
 
   if (/^(stop|silence|quiet|shut up|enough|cancel|that's all)\b/.test(n)) { stopParty(); return silence(); }
 
-  const fun = funCommand(n);
+  const fun = funCommand(n) || handCommand(n);
   if (fun) return fun;
 
   if (/^(what time is it|what's the time|whats the time|time|tell me the time|current time)\b/.test(n)) {
