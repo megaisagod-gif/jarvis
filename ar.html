@@ -1010,7 +1010,7 @@ window.__t={ML,GAME,TABLE,EAR,FALL,DEBRIS,mlFeat,mlUse,mlEval,learnStart,gameSta
 // Shared with the main JARVIS app: same Gemini key ("jarvis.key"), ElevenLabs key ("jarvis.elKey") and model ("jarvis.model").
 (function(){const g=k=>{try{return localStorage.getItem('jarvis.'+k)}catch{return null}},st=(k,v)=>{try{localStorage.setItem('jarvis.'+k,v)}catch{}};
 const sel=document.getElementById('model');
-for(const[id,k]of[['key','key'],['elkey','elKey']]){const e=document.getElementById(id);if(!e)continue;if(!e.value)e.value=g(k)||'';e.addEventListener('change',()=>{const v=e.value.trim();if(v)st(k,v)})}
+for(const[id,k]of[['key','key'],['elkey','elKey']]){const e=document.getElementById(id);if(!e)continue;if(!e.value)e.value=g(k)||'';const sv=()=>{const v=e.value.trim();if(v)st(k,v)};e.addEventListener('input',sv);e.addEventListener('change',sv)}
 if(sel){const m=g('model')||'gemini-flash-latest';let o=[...sel.options].find(x=>x.value===m);if(!o){o=new Option(m+' (din JARVIS)',m);sel.insertBefore(o,sel.firstChild)}sel.value=m}})();
 </script>
 </body></html>

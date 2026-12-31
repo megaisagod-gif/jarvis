@@ -76,7 +76,18 @@ New voice commands go in this chain before `askAI`. Check that their regexes don
 - **Workshop:** build projects stored in `localStorage`. Gemini returns a JSON plan; steps are navigated by voice.
 - **Vision:** a camera frame is attached to every `askAI` call while it is on.
 
-**Theming:** colours are CSS variables `--c` / `--c-hi` holding RGB triplets (`"42, 212, 255"`), used as `rgba(var(--c), a)`. Canvas drawing reads the JS `theme` object, so `applyTheme()` must update both.
+**Theming:** colours are CSS variables `--c` / `--c-hi` holding RGB triplets (`"124, 58, 237"`), used as `rgba(var(--c), a)`. Each entry in `THEMES` also has a `mode` (`light` for Lumen, the default; otherwise `dark`). `applyTheme()` sets `<html data-mode>`, the CSS vars and the JS `theme` object, which canvas drawing reads, so it must update all three.
+
+**Stage:** the screen shows only the orb, the reply card and the action buttons.
+- The orb (`#orbViz`) is a canvas blob: each state is a target shape that the blob eases toward.
+- The reply card (`#reply`) mirrors the latest exchange from `#log` through a MutationObserver.
+- `#commsPanel` (History) and `#workshopPanel` are sheets opened by `openSheet()`. `showTab("workshop")` opens the workshop sheet; `showTab` with any other tab closes the sheets.
+- `#intelPanel` is kept off-screen because the weather, timers and sources code still writes into it.
+- Motion is shape morphing (border-radius / clip-path transitions) rather than spinning or sliding.
+
+**Cloud listening:** where built-in speech recognition doesn't work (Opera/Opera GX, Brave, Firefox, or after a `network` error), `talk()` calls `cloudListen()`.
+- It records with MediaRecorder and stops on silence.
+- It converts the audio to 16 kHz WAV, then transcribes with ElevenLabs Speech to Text, falling back to Gemini.
 
 ### hands.js
 

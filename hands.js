@@ -248,7 +248,7 @@ const HOLDS = {
   fist:     { ms: 700, label: "HOLD: SILENCE",    run: () => { stopParty(); silence(); } },
   thumbsup: { ms: 700, label: "HOLD: NEXT STEP",  run: () => active() ? handle("next step") : (sfx("done"), toast("👍 Acknowledged")) },
   peace:    { ms: 900, label: "HOLD: NEXT THEME", run: () => {
-    const keys = Object.keys(THEMES), k = keys[(keys.indexOf(store.get("theme", "arc")) + 1) % keys.length];
+    const keys = Object.keys(THEMES), k = keys[(keys.indexOf(store.get("theme", "luxe")) + 1) % keys.length];
     stopParty(true); applyTheme(k); sfx("theme"); toast(THEMES[k].name);
   } },
 };

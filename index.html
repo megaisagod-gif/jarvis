@@ -1,161 +1,123 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>J.A.R.V.I.S.</title>
+<title>JARVIS</title>
 <meta name="description" content="Voice assistant powered by Gemini">
-<meta name="theme-color" content="#02070c">
+<meta name="theme-color" content="#fbfbfd" id="themeColor">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="bg"></canvas>
-<div class="scanlines"></div>
 
 <header class="hud">
-  <div class="hud-left">
-    <span class="brand">J.A.R.V.I.S.</span>
-    <span class="tag mono">MK-II // STARK OS</span>
+  <span class="brand">JARVIS</span>
+  <div class="glance">
+    <span id="hudTime">--:--</span>
+    <span class="dot-sep"></span><span id="hudDate">---</span>
+    <span class="dot-sep wx-sep"></span><span class="wx-mini" id="wxMini"></span>
+    <span class="glance-timers" id="glanceTimers"></span>
   </div>
-  <div class="hud-center mono">
-    <span id="hudTime">--:--:--</span>
-    <span class="sep">|</span>
-    <span id="hudDate">---</span>
-  </div>
-  <div class="hud-right mono">
-    <span class="pill" id="aiPill"><i></i>AI</span>
-    <span class="pill" id="micPill"><i></i>MIC</span>
-    <span class="pill" id="netPill"><i></i>NET</span>
+  <div class="hud-right">
+    <span class="pill" id="aiPill" title="Gemini"><i></i>AI</span>
+    <span class="pill" id="micPill" title="Microphone"><i></i>MIC</span>
+    <span class="pill" id="netPill" title="Internet"><i></i>NET</span>
+    <button class="icon-btn" id="modeBtn" aria-label="Switch light / dark theme" title="Light / dark"><i class="mode-ico"></i></button>
     <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
     </button>
   </div>
 </header>
 
-<main class="deck">
-  <!-- LEFT: intel -->
-  <section class="panel intel side" id="intelPanel">
-    <div class="panel-head"><span class="ptabs"><button data-tab="intel" class="on">INTEL</button><button data-tab="workshop">WORKSHOP</button></span><span class="mono dim" id="intelMeta">STANDBY</span></div>
-    <div class="panel-body" id="intel">
-      <div class="widget" id="wxWidget">
-        <div class="w-title mono">ATMOSPHERIC</div>
-        <div class="wx-row"><span class="wx-temp" id="wxTemp">--°</span>
-          <div><div id="wxDesc">No data</div><div class="mono dim" id="wxMeta"></div></div></div>
-      </div>
-      <div class="widget" id="timerWidget" hidden>
-        <div class="w-title mono">ACTIVE TIMERS</div>
-        <div id="timerList"></div>
-      </div>
-      <div class="widget">
-        <div class="w-title mono">SOURCES</div>
-        <div id="sources" class="sources"><div class="dim">Ask for the news or anything current and the sources will appear here.</div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- LEFT (alt): workshop -->
-  <section class="panel workshop side" id="workshopPanel">
-    <div class="panel-head"><span class="ptabs"><button data-tab="intel">INTEL</button><button data-tab="workshop" class="on">WORKSHOP</button></span><span class="mono dim" id="wsMeta">NO PROJECT</span></div>
-    <div class="panel-body blueprint" id="workshop"></div>
-    <div class="ws-bar">
-      <select id="wsSelect" aria-label="Project"></select>
-      <button class="mini" id="wsNew" type="button">NEW</button>
-      <button class="mini" id="wsScan" type="button">SCAN</button>
-      <button class="mini danger" id="wsDelete" type="button" title="Delete project">DEL</button>
-    </div>
-  </section>
-
-  <!-- CENTER: reactor -->
+<main class="stage">
   <section class="core-zone">
     <div class="vision" id="vision" hidden>
       <video id="visionVideo" playsinline muted autoplay></video>
-      <div class="v-corners"></div>
-      <div class="v-scan"></div>
-      <div class="v-label mono"><i></i>VISION ONLINE</div>
+      <div class="v-label"><i></i>Vision</div>
       <div class="v-flash" id="visionFlash"></div>
-      <button type="button" class="mini v-flip" id="visionFlip" aria-label="Switch camera">FLIP</button>
+      <button type="button" class="mini v-flip" id="visionFlip" aria-label="Switch camera">Flip</button>
     </div>
     <div class="reactor idle" id="reactor" role="button" tabindex="0" aria-label="Talk to JARVIS">
-      <svg viewBox="0 0 400 400" class="reactor-svg">
-        <defs>
-          <radialGradient id="coreGlow">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="30%" style="stop-color: var(--cyan-hi)"/>
-            <stop offset="60%" style="stop-color: var(--cyan)" stop-opacity=".55"/>
-            <stop offset="100%" style="stop-color: var(--cyan)" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <g class="spin-slow"><circle cx="200" cy="200" r="190" class="ring-thin" stroke-dasharray="2 6"/></g>
-        <g id="ticks" class="spin-rev"></g>
-        <g id="bars"></g>
-        <g class="spin-mid">
-          <circle cx="200" cy="200" r="128" class="ring-arc" stroke-dasharray="120 40 30 40 200 60"/>
-        </g>
-        <g class="spin-fast">
-          <circle cx="200" cy="200" r="104" class="ring-thick" stroke-dasharray="60 20"/>
-        </g>
-        <circle cx="200" cy="200" r="86" class="ring-thin"/>
-        <g id="segments"></g>
-        <circle cx="200" cy="200" r="70" fill="url(#coreGlow)" class="core-glow"/>
-        <circle cx="200" cy="200" r="34" class="core-inner"/>
-      </svg>
-      <div class="reactor-label mono" id="stateLabel">STANDBY</div>
+      <div class="orb-halo"></div>
+      <canvas class="orb-viz" id="orbViz" aria-hidden="true"></canvas>
+      <div class="reactor-label" id="stateLabel">Tap to speak</div>
     </div>
     <div class="interim" id="interim"></div>
+    <article class="reply" id="reply" hidden>
+      <div class="reply-q" id="replyQ"></div>
+      <div class="reply-a" id="replyA"></div>
+      <div class="reply-src" id="replySrc"></div>
+    </article>
     <div class="controls">
-      <button class="btn primary" id="talkBtn"><span class="dot"></span>TALK</button>
-      <button class="btn" id="wakeBtn" title="Always listen for 'Jarvis'">WAKE WORD</button>
-      <button class="btn" id="handsBtn" title="Control JARVIS with hand gestures">HANDS</button>
-      <button class="btn" id="visionBtn" title="Let JARVIS see through the camera">VISION</button>
-      <a class="btn" id="arBtn" href="ar.html" title="Augmented reality lab: build holograms with your hands">AR</a>
-      <button class="btn" id="stopBtn">SILENCE</button>
+      <button class="btn primary" id="talkBtn" hidden><span class="dot"></span>Talk</button>
+      <button class="btn" id="visionBtn" title="Let JARVIS see through the camera">Vision</button>
+      <button class="btn" id="handsBtn" title="Control JARVIS with hand gestures">Hands</button>
+      <a class="btn" id="arBtn" href="ar.html" title="Augmented reality lab: build holograms with your hands">AR lab</a>
+      <button class="btn" id="wsBtn" title="Build projects step by step">Workshop</button>
+      <button class="btn" id="histBtn" title="Full conversation">History</button>
+      <button class="btn" id="wakeBtn" title="Always listen for 'Jarvis'">Wake word</button>
+      <button class="btn danger" id="stopBtn" hidden>Silence</button>
     </div>
-  </section>
-
-  <!-- RIGHT: comms -->
-  <section class="panel comms" id="commsPanel">
-    <div class="panel-head"><span>COMMS LOG</span><button class="mini" id="clearBtn">CLEAR</button></div>
-    <div class="panel-body log" id="log"></div>
   </section>
 </main>
 
-<nav class="tabs" id="tabs">
-  <button data-tab="comms" class="active">COMMS</button>
-  <button data-tab="intel">INTEL</button>
-  <button data-tab="workshop">WORKSHOP</button>
-</nav>
+<!-- kept off-screen: intel data (weather, timers, sources) feeds the glance bar and the reply card -->
+<section class="panel offstage" id="intelPanel" aria-hidden="true">
+  <div class="panel-body" id="intel">
+    <div class="widget" id="wxWidget"><span id="wxTemp">--°</span><div id="wxDesc">No data</div><div id="wxMeta"></div></div>
+    <div class="widget" id="timerWidget" hidden><div id="timerList"></div></div>
+    <div id="sources" class="sources"></div>
+  </div>
+  <span id="intelMeta"></span>
+</section>
+
+<!-- sheets: morph open from their button -->
+<div class="scrim" id="scrim"></div>
+<section class="panel sheet workshop" id="workshopPanel">
+  <div class="panel-head"><span>Workshop</span><span class="mono dim" id="wsMeta">No project</span><button class="mini sheet-close" type="button" aria-label="Close">Close</button></div>
+  <div class="panel-body blueprint" id="workshop"></div>
+  <div class="ws-bar">
+    <select id="wsSelect" aria-label="Project"></select>
+    <button class="mini" id="wsNew" type="button">New</button>
+    <button class="mini" id="wsScan" type="button">Scan</button>
+    <button class="mini danger" id="wsDelete" type="button" title="Delete project">Delete</button>
+  </div>
+</section>
+<section class="panel sheet comms" id="commsPanel">
+  <div class="panel-head"><span>History</span><span><button class="mini" id="clearBtn" type="button">Clear</button> <button class="mini sheet-close" type="button" aria-label="Close">Close</button></span></div>
+  <div class="panel-body log" id="log"></div>
+</section>
 
 <form class="cmdbar" id="cmdForm" autocomplete="off">
   <button type="button" class="cam" id="camBtn" aria-label="Show JARVIS a photo" title="Show JARVIS a photo">
     <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
   </button>
   <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
-  <span class="prompt mono">&gt;</span>
-  <input id="cmdInput" placeholder="Type a command or ask anything…" enterkeyhint="send">
-  <button class="btn primary" type="submit">SEND</button>
+  <input id="cmdInput" placeholder="Ask JARVIS anything…" enterkeyhint="send">
+  <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
 </form>
 
 <!-- settings -->
 <dialog id="settings">
   <form method="dialog" class="settings-inner">
-    <div class="panel-head"><span>SYSTEM CONFIGURATION</span><button class="mini" value="close">CLOSE</button></div>
+    <div class="panel-head"><span>Settings</span><button class="mini" value="close">Done</button></div>
     <div class="settings-body">
       <label>Gemini API key
         <input id="sKey" type="password" placeholder="Paste key from aistudio.google.com" autocomplete="off">
         <small>Stored only in this browser on this device. Never sent anywhere except Google's Gemini API.</small>
       </label>
       <label>Model
-        <div class="row"><select id="sModel"></select><button type="button" class="mini" id="sTest">TEST</button></div>
+        <div class="row"><select id="sModel"></select><button type="button" class="mini" id="sTest">Test</button></div>
         <small id="sTestOut">gemini-flash-latest always points to Google's newest Flash model.</small>
       </label>
       <label><span><input type="checkbox" id="sSearch" checked> Use Google Search for live info (news, facts)</span></label>
@@ -175,15 +137,15 @@
           <option value="ro-RO">Romanian</option>
         </select>
       </label>
-      <div class="s-sec mono">VOICE</div>
+      <div class="s-sec">Voice</div>
       <label>Voice engine
         <div class="row"><select id="sEngine">
           <option value="eleven">ElevenLabs (realistic)</option>
           <option value="browser">Built-in browser voice (free)</option>
-        </select><button type="button" class="mini" id="sVoiceTest">PLAY</button></div>
+        </select><button type="button" class="mini" id="sVoiceTest">Play</button></div>
       </label>
       <label>ElevenLabs API key
-        <div class="row"><input id="sElKey" type="password" placeholder="From elevenlabs.io → Developers → API keys" autocomplete="off"><button type="button" class="mini" id="sElTest">TEST</button></div>
+        <div class="row"><input id="sElKey" type="password" placeholder="From elevenlabs.io → Developers → API keys" autocomplete="off"><button type="button" class="mini" id="sElTest">Test</button></div>
         <small id="sElOut">Also stored only on this device. If ElevenLabs fails or runs out of credits, JARVIS falls back to the browser voice.</small>
       </label>
       <label>ElevenLabs voice
@@ -202,13 +164,13 @@
         <select id="sVoice"></select>
       </label>
       <label>Speech rate <input id="sRate" type="range" min="0.7" max="1.4" step="0.05"></label>
-      <div class="s-sec mono">INTERFACE</div>
-      <label>Suit theme
+      <div class="s-sec">Interface</div>
+      <label>Theme
         <select id="sTheme"></select>
       </label>
       <label><span><input type="checkbox" id="sSfx"> HUD sound effects</span></label>
       <label><span><input type="checkbox" id="sBoot"> Boot sequence on start</span></label>
-      <button type="button" class="btn" id="sForget">ERASE MEMORY</button>
+      <button type="button" class="btn" id="sForget">Erase memory</button>
     </div>
   </form>
 </dialog>
@@ -219,7 +181,7 @@
 <div class="hands" id="hands" hidden>
   <video id="handVideo" playsinline muted autoplay></video>
   <canvas id="handCanvas"></canvas>
-  <div class="h-label mono" id="handLabel">HAND CONTROL</div>
+  <div class="h-label mono" id="handLabel">Hand control</div>
   <div class="h-chip mono" id="handChip" hidden></div>
 </div>
 <div class="hand-cursor" id="handCursor" hidden><i></i></div>
@@ -227,10 +189,10 @@
 <!-- boot sequence: also the first tap that lets the browser play sound -->
 <div class="boot" id="boot" hidden>
   <div class="boot-inner">
-    <div class="boot-title">J.A.R.V.I.S.</div>
-    <div class="boot-sub mono">STARK OS · MK-II</div>
+    <div class="boot-title">JARVIS</div>
+    <div class="boot-sub">Personal intelligence</div>
     <div class="boot-lines mono" id="bootLines"></div>
-    <button class="btn primary" id="bootBtn" type="button">INITIALIZE</button>
+    <button class="btn primary" id="bootBtn" type="button">Begin</button>
   </div>
 </div>
 

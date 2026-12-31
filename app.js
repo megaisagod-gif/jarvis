@@ -23,17 +23,26 @@ const cfg = {
   get engine() { return store.get("engine", "eleven"); },
   get elVoice() { return store.get("elVoice", EL_PRESETS[0].id); },
   get elModel() { return store.get("elModel", "eleven_flash_v2_5"); },
-  get fx() { return store.get("fx", "1") === "1"; },
+  get fx() { return store.get("fx", "0") === "1"; },
 };
-// ElevenLabs premade British voices (IDs from ElevenLabs' default library; TEST in settings shows what the account really has)
+// ElevenLabs premade voices (IDs from ElevenLabs' default library; TEST in settings shows what the account really has)
 const EL_PRESETS = [
-  { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel: deep, composed British (recommended)" },
+  { id: "pFZP5JQG7iQjIQuC4Bku", name: "Lily: soft, velvety British woman (recommended)" },
+  { id: "Xb7hH8MSUJpSbSDYk0k2", name: "Alice: clear, elegant British woman" },
+  { id: "XrExE9yKIg1WjnnlVkGX", name: "Matilda: warm, gentle woman" },
+  { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel: deep, composed British man" },
   { id: "JBFqnCBsd6RMkjVDRZzb", name: "George: warm, mature British" },
 ];
 
+// v3 look: champagne theme, soft female voice, natural sound (once, for everyone who had the old defaults)
+if (store.get("ui", "") !== "4") {
+  store.set("ui", "4"); store.set("theme", "lumen"); store.del("fx");
+  if (["", "onwK4e9ZLuTAKqWW03F9", "JBFqnCBsd6RMkjVDRZzb"].includes(store.get("elVoice", ""))) store.set("elVoice", "pFZP5JQG7iQjIQuC4Bku");
+}
+
 // shared state (declared first: the clock and reactor read it right away)
 const timers = [];
-let theme = { c: "42,212,255", hi: "159,243,255" };   // current suit colours (set by applyTheme)
+let theme = { c: "124,58,237", hi: "236,72,153" };   // current suit colours (set by applyTheme)
 let actx = null, analyser = null, freq = null, audioPlaying = false, currentSource = null;
 let wakeMode = false, state = "idle";
 
@@ -60,8 +69,9 @@ function toast(html, ms = 4000) {
 function setState(s, label) {
   state = s;
   $("reactor").className = "reactor " + s;
-  $("stateLabel").textContent = label || { idle: "STANDBY", listening: "LISTENING", thinking: "PROCESSING", speaking: "SPEAKING" }[s];
+  $("stateLabel").textContent = label || { idle: "Tap to speak", listening: "Listening", thinking: "Thinking", speaking: "Speaking" }[s];
   $("micPill").className = "pill " + (s === "listening" || (wakeMode && s !== "speaking") ? "live" : "");
+  $("stopBtn").hidden = !(s === "speaking" || s === "thinking" || document.body.classList.contains("party"));
 }
 function setPill(id, cls) { $(id).className = "pill " + cls; }
 
@@ -78,78 +88,71 @@ addEventListener("online", updateNet); addEventListener("offline", updateNet); u
 const updateAi = () => setPill("aiPill", cfg.key ? "ok" : "warn");
 updateAi();
 
-// ------------------------------------------------------------------ reactor drawing
-(function buildReactor() {
-  const NS = "http://www.w3.org/2000/svg";
-  const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
-  const ticks = $("ticks");
-  for (let i = 0; i < 120; i++) {
-    const a = i * 3 * Math.PI / 180, major = i % 10 === 0;
-    const r1 = 172, r2 = major ? 160 : 166;
-    mk("line", { x1: 200 + r1 * Math.cos(a), y1: 200 + r1 * Math.sin(a), x2: 200 + r2 * Math.cos(a), y2: 200 + r2 * Math.sin(a), class: "tick" + (major ? " major" : "") }, ticks);
-  }
-  const segs = $("segments");
-  for (let i = 0; i < 10; i++) {
-    const a1 = (i * 36 + 4) * Math.PI / 180, a2 = (i * 36 + 32) * Math.PI / 180, r1 = 74, r2 = 84;
-    const p = (r, a) => `${200 + r * Math.cos(a)} ${200 + r * Math.sin(a)}`;
-    mk("path", { d: `M${p(r1, a1)} L${p(r2, a1)} A${r2} ${r2} 0 0 1 ${p(r2, a2)} L${p(r1, a2)} A${r1} ${r1} 0 0 0 ${p(r1, a1)}Z`, class: "seg" }, segs);
-  }
-  const bars = $("bars"), N = 64, barEls = [];
-  for (let i = 0; i < N; i++) barEls.push(mk("line", { class: "bar" }, bars));
-  let level = 0;
-  (function anim(t) {
-    const target = state === "speaking" ? 1 : state === "listening" ? .45 : state === "thinking" ? .3 : .08;
-    level += (target - level) * .08;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 - Math.PI / 2;
-      let wave = Math.abs(Math.sin(t / 180 + i * .7) * Math.sin(t / 310 + i * .23)) + Math.random() * .25;
-      if (audioPlaying && analyser) {
-        if (i === 0) analyser.getByteFrequencyData(freq);
-        const bin = 2 + Math.floor(Math.abs((i % 32) - 16) * 2.2);     // mirrored spectrum around the ring
-        wave = freq[bin] / 190;
-      }
-      const len = 3 + level * wave * 26;
-      const r1 = 140, r2 = r1 + len;
-      const e = barEls[i];
-      e.setAttribute("x1", 200 + r1 * Math.cos(a)); e.setAttribute("y1", 200 + r1 * Math.sin(a));
-      e.setAttribute("x2", 200 + r2 * Math.cos(a)); e.setAttribute("y2", 200 + r2 * Math.sin(a));
-    }
-    requestAnimationFrame(anim);
-  })(0);
-})();
-
-// ------------------------------------------------------------------ holographic background
-(function background() {
-  const c = $("bg"), g = c.getContext("2d");
-  let w, h, pts = [];
-  const resize = () => {
-    w = c.width = innerWidth * devicePixelRatio; h = c.height = innerHeight * devicePixelRatio;
-    const n = Math.min(90, Math.floor(innerWidth * innerHeight / 16000));
-    pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, r: Math.random() * 1.6 + .4 }));
+// ------------------------------------------------------------------ the orb: a living blob that morphs with state and voice
+// One canvas, two filled paths per frame. Each state is a target shape (a set of harmonic amplitudes);
+// the blob eases toward it, so every change of state is a shape morph. While JARVIS speaks the harmonics follow the audio spectrum.
+(function orb() {
+  const cv = $("orbViz"), g = cv.getContext("2d"), K = [2, 3, 4, 5, 7], N = 90;
+  const SHAPES = {          // amplitude per harmonic (fraction of the radius)
+    idle:      [.016, .011, .007, .004, .002],
+    hover:     [.03, .02, .012, .006, .003],
+    listening: [.035, .03, .022, .014, .008],
+    thinking:  [.012, .085, .01, .006, .002],      // a soft, turning three-lobed shape
+    speaking:  [.025, .025, .022, .016, .01],
   };
-  addEventListener("resize", resize); resize();
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  (function frame() {
-    g.clearRect(0, 0, w, h);
-    // perspective floor grid
-    g.strokeStyle = `rgba(${theme.c},0.06)`; g.lineWidth = 1;
-    const horizon = h * .62, cx = w / 2;
-    for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(cx + i * w * .01, horizon); g.lineTo(cx + i * w * .12, h); g.stroke(); }
-    for (let j = 0; j < 10; j++) { const y = horizon + (h - horizon) * Math.pow(j / 10, 1.8); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    // particles + links
-    const D = 140 * devicePixelRatio;
-    for (const p of pts) {
-      if (!reduce) { p.x += p.vx; p.y += p.vy; }
-      if (p.x < 0 || p.x > w) p.vx *= -1;
-      if (p.y < 0 || p.y > h) p.vy *= -1;
-    }
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (d < D) { g.strokeStyle = `rgba(${theme.c},${.12 * (1 - d / D)})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
-    }
-    for (const p of pts) { g.fillStyle = `rgba(${theme.hi},.7)`; g.beginPath(); g.arc(p.x, p.y, p.r * devicePixelRatio, 0, 7); g.fill(); }
+  const SPEED = { idle: .35, hover: .6, listening: 1.1, thinking: .9, speaking: 1.4 };
+  const amp = K.map(() => 0), ph = K.map((_, i) => i * 1.9), bands = K.map(() => 0);
+  let W = 0, scale = 1, spin = 0, last = 0, hover = false, grad = null, gradKey = "";
+  const size = () => { const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.getBoundingClientRect().width * d); if (w && w !== W) { W = cv.width = cv.height = w; grad = null; } };
+  (window.ResizeObserver ? new ResizeObserver(size).observe(cv) : addEventListener("resize", size)); size();
+  $("reactor").addEventListener("pointerenter", () => hover = true);
+  $("reactor").addEventListener("pointerleave", () => hover = false);
+  const rad = (th, R, off) => { let k = 1; for (let i = 0; i < K.length; i++) k += amp[i] * Math.sin(K[i] * (th + spin) + ph[i] + off * (i + 1)); return R * k; };
+  function blob(R, off) {
+    const c = W / 2, pts = [];
+    for (let i = 0; i < N; i++) { const th = i / N * Math.PI * 2, r = rad(th, R, off); pts.push([c + r * Math.cos(th), c + r * Math.sin(th)]); }
+    g.beginPath();
+    let p = pts[N - 1], q = pts[0]; g.moveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    for (let i = 0; i < N; i++) { p = pts[i]; q = pts[(i + 1) % N]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    g.closePath();
+  }
+  function frame(t) {
     requestAnimationFrame(frame);
-  })();
+    if (document.hidden || !W) return;
+    const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+    const live = audioPlaying && analyser;
+    let energy = 0;
+    if (live) {
+      analyser.getByteFrequencyData(freq);
+      const edges = [2, 5, 10, 18, 32, 56];
+      for (let i = 0; i < K.length; i++) { let s = 0; for (let b = edges[i]; b < edges[i + 1]; b++) s += freq[b]; bands[i] = s / (edges[i + 1] - edges[i]) / 255; energy += bands[i]; }
+      energy /= K.length;
+    }
+    const st = state === "idle" && hover ? "hover" : (SHAPES[state] ? state : "idle"), base = SHAPES[st];
+    const mic = state === "listening" && typeof CL !== "undefined" ? CL.level : 0;
+    const ease = Math.min(1, dt * 5);
+    for (let i = 0; i < K.length; i++) {
+      const target = base[i] * (1 + mic * 2.5) + (live ? bands[i] * .1 : 0);
+      amp[i] += (target - amp[i]) * ease;
+      ph[i] += dt * SPEED[st] * (.7 + i * .3) * (i % 2 ? 1 : -1);
+    }
+    spin += dt * (st === "thinking" ? 1.3 : .12);
+    const sTarget = (st === "listening" ? 1.05 + mic * .12 : st === "thinking" ? .93 : st === "speaking" ? 1 + energy * .22 : st === "hover" ? 1.03 : 1) + Math.sin(t / 1600) * .012;
+    scale += (sTarget - scale) * Math.min(1, dt * 7);
+    const key = theme.c + theme.hi + W;
+    if (!grad || gradKey !== key) {
+      const c = W / 2, R = W * .3;
+      grad = g.createRadialGradient(c - R * .4, c - R * .5, R * .05, c, c, R * 1.25);
+      grad.addColorStop(0, "rgba(255,255,255,.95)"); grad.addColorStop(.3, `rgb(${theme.hi})`); grad.addColorStop(.85, `rgb(${theme.c})`); grad.addColorStop(1, `rgb(${theme.c})`);
+      gradKey = key;
+    }
+    g.clearRect(0, 0, W, W);
+    const R = W * .3 * scale;
+    blob(R * 1.16, 2.1); g.fillStyle = `rgba(${theme.hi},.14)`; g.fill();
+    blob(R * 1.07, 4.3); g.fillStyle = `rgba(${theme.c},.14)`; g.fill();
+    blob(R, 0); g.fillStyle = grad; g.fill();
+  }
+  requestAnimationFrame(frame);
 })();
 
 // ------------------------------------------------------------------ text-to-speech
@@ -329,12 +332,18 @@ if (SR) {
     else if (!speaking && state !== "thinking") setState("idle");
   };
   rec.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+    if ((e.error === "network" && navigator.onLine) || e.error === "service-not-allowed") {
+      // the browser has the API but no working speech service (Opera, Brave): record and transcribe in the cloud instead
+      store.set("stt", "cloud"); wakeMode = false; $("wakeBtn").classList.remove("on");
+      const again = oneShot; oneShot = false; armed = false;
+      addMsg("This browser's built-in speech service doesn't work, so I'll record you and transcribe in the cloud instead.", "sys");
+      if (again) setTimeout(cloudListen, 300);
+      return;
+    }
+    if (e.error === "not-allowed") {
       wakeMode = false; oneShot = false; $("wakeBtn").classList.remove("on");
       setPill("micPill", "err");
       addMsg("Microphone access denied. Allow the microphone for this site in your browser settings.", "sys");
-    } else if (e.error === "network") {
-      addMsg("Speech recognition needs an internet connection.", "sys");
     } else if (e.error === "language-not-supported") {
       addMsg(`Speech recognition does not support ${cfg.lang} in this browser.`, "sys");
     }
@@ -375,15 +384,95 @@ function afterSpeak() {
 }
 
 function talk() {
+  if (CLOUD_STT()) return cloudListen();
   if (!rec) { $("cmdInput").focus(); return toast("Voice input isn't supported in this browser. Use Chrome, Edge or Safari."); }
   silence(); oneShot = true; sfx("listen");
   if (recOn) setState("listening"); else startRec();
 }
+// ------------------------------------------------------------------ cloud listening
+// Opera, Opera GX, Brave and Firefox have no working built-in speech recognition (Opera exposes the API, but it always fails).
+// There JARVIS records the microphone itself and transcribes in the cloud: ElevenLabs Speech to Text, or Gemini as fallback.
+const CLOUD_STT = () => !SR || store.get("stt", "") === "cloud" || /\b(OPR|OPX)\//.test(navigator.userAgent) || !!navigator.brave;
+const CL = { on: false, level: 0, stop: null };
+function needKeys(msg) { addMsg(msg + " Add it in Settings (the gear, top right).", "sys"); openSettings(); }
+async function cloudListen() {
+  if (CL.on) return CL.stop?.();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast("This browser can't record audio. Type your question below.");
+  if (!cfg.elKey && !cfg.key) return needKeys("To hear you in this browser I need your Gemini key.");
+  silence(); sfx("listen");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { setPill("micPill", "err"); return addMsg("Microphone access is blocked. Allow the microphone for this site: click the icon at the left of the address bar, then reload.", "sys"); }
+  const c = audioCtx(); c?.resume?.();
+  const mr = new MediaRecorder(stream), chunks = [];
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const src = c.createMediaStreamSource(stream), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize), t0 = performance.now();
+  let loudFrames = 0, heard = false, lastLoud = 0;
+  const finished = new Promise(res => { mr.onstop = res; });
+  CL.on = true; CL.stop = () => { if (mr.state !== "inactive") mr.stop(); };
+  setState("listening"); $("micPill").className = "pill live";
+  const timer = setInterval(() => {
+    an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+    const rms = Math.sqrt(s / buf.length), now = performance.now();
+    CL.level = Math.min(1, rms * 14);
+    if (rms > .018) { if (++loudFrames >= 3) heard = true; lastLoud = now; } else loudFrames = 0;
+    if ((heard && now - lastLoud > 1400) || (!heard && now - t0 > 8000) || now - t0 > 25000) CL.stop();
+  }, 50);
+  mr.start(250);
+  await finished;
+  clearInterval(timer); stream.getTracks().forEach(t => t.stop()); try { src.disconnect(); } catch {}
+  CL.on = false; CL.level = 0; $("micPill").className = "pill";
+  if (!heard) { setState("idle"); return toast("I didn't hear anything. Tap the orb and speak."); }
+  setState("thinking", "Listening back");
+  try {
+    const text = await transcribe(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+    if (!text) { setState("idle"); return toast("I couldn't make that out. Tap the orb and try again."); }
+    handle(text);
+  } catch (e) { setState("idle"); addMsg("I couldn't understand the recording: " + e.message, "sys"); }
+}
+async function toWav16k(blob) {
+  const dec = await new Promise((ok, bad) => blob.arrayBuffer().then(ab => audioCtx().decodeAudioData(ab, ok, bad), bad));
+  const rate = 16000, off = new OfflineAudioContext(1, Math.max(1, Math.ceil(dec.duration * rate)), rate);
+  const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
+  const pcm = (await off.startRendering()).getChannelData(0), v = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([v], { type: "audio/wav" });
+}
+const blobB64 = b => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = bad; r.readAsDataURL(b); });
+async function transcribe(blob) {
+  const wav = await toWav16k(blob), lang = cfg.lang.slice(0, 2);
+  let elErr = null;
+  if (cfg.elKey) {
+    try {
+      for (const model of ["scribe_v1", "scribe_v2"]) {
+        const f = new FormData(); f.append("file", wav, "speech.wav"); f.append("model_id", model); f.append("tag_audio_events", "false");
+        const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": cfg.elKey }, body: f });
+        if (r.ok) return ((await r.json()).text || "").trim();
+        if (r.status !== 400 && r.status !== 422) throw new Error(r.status === 401 ? "ElevenLabs refused the key (it may lack Speech to Text permission)" : "ElevenLabs error " + r.status);
+      }
+    } catch (e) { elErr = e; }
+  }
+  if (!cfg.key) throw elErr || new Error("no API key");
+  const body = { contents: [{ role: "user", parts: [
+    { text: `Transcribe this voice recording word for word, in the language spoken (usually ${lang === "ro" ? "Romanian" : "English"}, sometimes ${lang === "ro" ? "English" : "Romanian"}). Output only the spoken words: no quotes, labels or notes. If nobody speaks, output exactly: (silence)` },
+    { inlineData: { mimeType: "audio/wav", data: await blobB64(wav) } }] }], generationConfig: { temperature: 0 } };
+  let out;
+  for (const m of [...new Set([cfg.model, "gemini-flash-latest"])]) {
+    try { out = await callGemini(m, body); break; } catch (e) { if (m === "gemini-flash-latest" || (e.status && e.status !== 404 && e.status !== 400)) throw e; }
+  }
+  const t = out.text.replace(/^["“'„]+|["”']+$/g, "").trim();
+  return /^\(?silence\)?\.?$/i.test(t) ? "" : t;
+}
+
 $("talkBtn").onclick = talk;
 $("reactor").onclick = talk;
 $("reactor").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); talk(); } };
 $("wakeBtn").onclick = () => {
-  if (!rec) return toast("Voice input isn't supported in this browser.");
+  if (CLOUD_STT()) return toast("The wake word needs Chrome, Edge or Safari. In this browser, tap the orb and speak.", 6000);
   wakeMode = !wakeMode; $("wakeBtn").classList.toggle("on", wakeMode);
   if (wakeMode) { startRec(); addMsg("Wake word active. Say “Jarvis” followed by your command.", "sys"); }
   else { pauseRec(); setState("idle"); }
@@ -403,17 +492,12 @@ addEventListener("keydown", e => {
 // tabs: on phones one panel at a time; on wide screens comms stays and the left column flips intel <-> workshop
 document.querySelectorAll("#tabs button, .ptabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 let sideTab = store.get("sideTab", "intel");
+// panels are sheets now: "workshop" opens the workshop sheet; intel / comms just clear the stage
 function showTab(t) {
   if (t !== "comms") { sideTab = t; store.set("sideTab", t); }
-  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === t));
-  document.querySelectorAll(".ptabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === sideTab));
-  $("commsPanel").classList.toggle("active", t === "comms");
-  $("intelPanel").classList.toggle("active", t === "intel");
-  $("workshopPanel").classList.toggle("active", t === "workshop");
-  $("intelPanel").classList.toggle("shown", sideTab === "intel");
-  $("workshopPanel").classList.toggle("shown", sideTab === "workshop");
+  if (t === "workshop") { if (!$("workshopPanel").classList.contains("open")) openSheet("workshopPanel"); }
+  else closeSheets();
 }
-showTab("comms");
 
 // ------------------------------------------------------------------ actions
 const SITES = {
@@ -456,6 +540,10 @@ function renderTimers() {
     const s = Math.max(0, Math.round((t.end - Date.now()) / 1000));
     return `<div class="timer"><span>${escapeHtml(t.label)}</span><b>${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}</b></div>`;
   }).join("");
+  const gt = $("glanceTimers");
+  while (gt.children.length > timers.length) gt.lastChild.remove();
+  while (gt.children.length < timers.length) gt.appendChild(document.createElement("span"));
+  [...$("timerList").children].forEach((d, i) => { const txt = `${d.firstChild.textContent} · ${d.lastChild.textContent}`; if (gt.children[i].textContent !== txt) gt.children[i].textContent = txt; });
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
@@ -493,6 +581,7 @@ async function getWeather(city) {
     max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]), rain: d.precipitation_probability_max?.[0] };
   $("wxTemp").textContent = wx.temp + "°";
   $("wxDesc").textContent = `${wx.city} · ${wx.desc}`;
+  $("wxMini").innerHTML = `<b>${wx.temp}°</b> ${escapeHtml(wx.desc)}`;
   $("wxMeta").textContent = `FEELS ${wx.feels}° · ${wx.min}°/${wx.max}° · WIND ${wx.wind}KM/H · RAIN ${wx.rain ?? "?"}%`;
   return wx;
 }
@@ -1005,6 +1094,8 @@ document.addEventListener("visibilitychange", () => {
 });
 // ------------------------------------------------------------------ fun: themes, HUD sounds, boot, party, briefing, diagnostics
 const THEMES = {
+  lumen:  { name: "Lumen (light: white, violet, pink)", c: "124,58,237", hi: "236,72,153", mode: "light" },
+  luxe:   { name: "Champagne (luxury)",   c: "214,184,140", hi: "246,231,204" },
   arc:    { name: "Arc reactor (blue)",   c: "42,212,255",  hi: "159,243,255" },
   red:    { name: "Mark III (red)",       c: "255,72,72",   hi: "255,186,176" },
   gold:   { name: "Gold titanium",        c: "255,192,64",  hi: "255,232,165" },
@@ -1012,17 +1103,19 @@ const THEMES = {
   violet: { name: "Stealth (violet)",     c: "170,125,255", hi: "218,200,255" },
   green:  { name: "Gamma (green)",        c: "80,255,150",  hi: "195,255,220" },
 };
-const THEME_WORDS = { blue: "arc", cyan: "arc", default: "arc", arc: "arc", "arc reactor": "arc", red: "red", "mark iii": "red", "mark 3": "red",
+const THEME_WORDS = { light: "lumen", white: "lumen", pink: "lumen", lumen: "lumen", dark: "luxe", champagne: "luxe", luxury: "luxe", luxe: "luxe", blue: "arc", cyan: "arc", default: "lumen", arc: "arc", "arc reactor": "arc", red: "red", "mark iii": "red", "mark 3": "red",
   gold: "gold", yellow: "gold", silver: "silver", grey: "silver", gray: "silver", "war machine": "silver",
   purple: "violet", violet: "violet", stealth: "violet", green: "green", gamma: "green" };
 function applyTheme(key, save = true) {
-  const t = THEMES[key] || THEMES.arc;
+  const t = THEMES[key] || THEMES.lumen;
   theme = t;
+  document.documentElement.dataset.mode = t.mode || "dark";
+  $("themeColor")?.setAttribute("content", t.mode === "light" ? "#fbfbfd" : "#0b0a09");
   document.documentElement.style.setProperty("--c", t.c);
   document.documentElement.style.setProperty("--c-hi", t.hi);
-  if (save) store.set("theme", key in THEMES ? key : "arc");
+  if (save) store.set("theme", key in THEMES ? key : "lumen");
 }
-applyTheme(store.get("theme", "arc"), false);
+applyTheme(store.get("theme", "lumen"), false);
 
 // tiny synthesized HUD sounds (no files): only after the first tap has unlocked audio
 function sfx(kind) {
@@ -1103,7 +1196,7 @@ function stopParty(quiet) {
   clearInterval(partyTimer); partyTimer = null;
   partyNotes?.forEach(o => { try { o.stop(); } catch {} }); partyNotes = null;
   document.body.classList.remove("party");
-  applyTheme(store.get("theme", "arc"), false);
+  applyTheme(store.get("theme", "lumen"), false);
 }
 
 async function diagnostics() {
@@ -1190,8 +1283,14 @@ async function handle(raw) {
   let m;
 
   // a question about "this / here" with nothing to look at: say how to show it instead of guessing
-  if (!visionOn && /\b(what'?s wrong (here|with (this|it))|what is wrong (here|with (this|it))|what am i looking at|is this (right|correct|ok|okay|wired right)|what do you see|can you see (this|it))\b/.test(n))
-    return say(`I can't see it yet, ${cfg.title}. Tap VISION so I can look through the camera, or tap the camera icon to send me a photo, then ask again.`);
+  // a question about "this / here": open the camera by itself, then look
+  if (!visionOn && /\b(what'?s wrong (here|with (this|it))|what is wrong (here|with (this|it))|what am i looking at|is this (right|correct|ok|okay|wired right)|what do you see|can you see (this|it)|what'?s this|what is (this|that|it)|what am i holding|what i'?m holding|identify (this|it)|recogni[sz]e (this|it)|look at (this|it)|ce e asta|ce este asta|ce tin in mana|ce vezi)\b/.test(n)) {
+    if (!cfg.key) return askAI(raw);
+    await startVision(true, true);
+    if (!visionOn) return;
+    await new Promise(r => setTimeout(r, 900));          // let the camera expose and focus
+    return askAI(raw);
+  }
 
   if (awaitingIdea) { awaitingIdea = false; if (!/^(never mind|nevermind|cancel|nothing)\b/.test(n)) return createProject(raw); return say("Very well."); }
 
@@ -1264,6 +1363,51 @@ async function handle(raw) {
   return askAI(raw);
 }
 
+// ------------------------------------------------------------------ clean stage: reply card, sheets, light / dark
+// The full conversation and the workshop live in sheets that morph open; the stage shows only the latest exchange.
+function openSheet(id) {
+  document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("open", s.id === id && !s.classList.contains("open")));
+  const any = !!document.querySelector(".sheet.open");
+  $("scrim").classList.toggle("on", any);
+  $("wsBtn").classList.toggle("on", $("workshopPanel").classList.contains("open"));
+  $("histBtn").classList.toggle("on", $("commsPanel").classList.contains("open"));
+  if ($("commsPanel").classList.contains("open")) $("log").scrollTop = 1e9;
+}
+function closeSheets() { document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open")); $("scrim").classList.remove("on"); $("wsBtn").classList.remove("on"); $("histBtn").classList.remove("on"); }
+$("wsBtn").onclick = () => openSheet("workshopPanel");
+$("histBtn").onclick = () => openSheet("commsPanel");
+$("scrim").onclick = closeSheets;
+document.querySelectorAll(".sheet-close").forEach(b => b.onclick = closeSheets);
+addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
+
+(function replyCard() {
+  const card = $("reply"), q = $("replyQ"), a = $("replyA"), src = $("replySrc");
+  let shown = null;
+  const render = () => {
+    const msgs = [...$("log").querySelectorAll(":scope > .msg")];
+    const lastA = [...msgs].reverse().find(m => !m.classList.contains("user"));
+    if (!lastA) { card.hidden = true; return; }
+    const idx = msgs.indexOf(lastA), lastQ = [...msgs.slice(0, idx)].reverse().find(m => m.classList.contains("user"));
+    q.textContent = lastQ ? lastQ.querySelector(".body").textContent : "";
+    a.replaceChildren(...[...lastA.querySelector(".body").childNodes].map(n => n.cloneNode(true)));
+    a.classList.toggle("sys", lastA.classList.contains("sys"));
+    a.classList.toggle("typing", lastA.classList.contains("typing") && !a.textContent);
+    if (shown !== lastA) { shown = lastA; card.hidden = false; card.classList.remove("morph"); void card.offsetWidth; card.classList.add("morph"); card.scrollTop = 0; if (lastQ) src.innerHTML = ""; }
+  };
+  new MutationObserver(render).observe($("log"), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => { src.replaceChildren(...[...$("sources").querySelectorAll("a")].slice(0, 6).map(x => { const c = x.cloneNode(true); c.target = "_blank"; c.rel = "noopener"; c.querySelector("small")?.remove(); return c; })); })
+    .observe($("sources"), { childList: true, subtree: true });
+  render();
+})();
+
+function toggleMode() {
+  const cur = store.get("theme", "lumen"), light = THEMES[cur]?.mode === "light";
+  if (!light) store.set("darkTheme", cur);
+  applyTheme(light ? store.get("darkTheme", "luxe") : "lumen");
+  sfx("theme");
+}
+$("modeBtn").onclick = toggleMode;
+
 // ------------------------------------------------------------------ settings
 function openSettings() {
   $("sKey").value = cfg.key; $("sTitle").value = store.get("title", ""); $("sCity").value = store.get("city", "");
@@ -1273,7 +1417,7 @@ function openSettings() {
   loadVoices();
   $("sEngine").value = cfg.engine; $("sElKey").value = cfg.elKey; $("sElModel").value = cfg.elModel; $("sFx").checked = cfg.fx;
   fillElVoices(elVoicesLoaded);
-  $("sTheme").value = store.get("theme", "arc"); $("sSfx").checked = store.get("sfx", "1") === "1"; $("sBoot").checked = store.get("boot", "1") === "1";
+  $("sTheme").value = store.get("theme", "lumen"); $("sSfx").checked = store.get("sfx", "1") === "1"; $("sBoot").checked = store.get("boot", "1") === "1";
   $("settings").showModal();
 }
 function fillModels(list) {
@@ -1298,7 +1442,7 @@ async function testKey() {
 }
 $("settingsBtn").onclick = openSettings;
 $("sTest").onclick = testKey;
-$("sKey").onchange = e => { store.set("key", e.target.value.trim()); updateAi(); };
+$("sKey").oninput = $("sKey").onchange = e => { store.set("key", e.target.value.trim()); updateAi(); };
 $("sModel").onchange = e => store.set("model", e.target.value);
 $("sSearch").onchange = e => store.set("search", e.target.checked ? "1" : "0");
 $("sTitle").onchange = e => store.set("title", e.target.value.trim());
@@ -1344,7 +1488,7 @@ async function testEleven() {
 }
 $("sElTest").onclick = testEleven;
 $("sEngine").onchange = e => store.set("engine", e.target.value);
-$("sElKey").onchange = e => store.set("elKey", e.target.value.trim());
+$("sElKey").oninput = $("sElKey").onchange = e => store.set("elKey", e.target.value.trim());
 $("sElVoice").onchange = e => store.set("elVoice", e.target.value);
 $("sElModel").onchange = e => store.set("elModel", e.target.value);
 $("sFx").onchange = e => store.set("fx", e.target.checked ? "1" : "0");
@@ -1357,7 +1501,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.ser
 (function boot() {
   const h = new Date().getHours();
   const greet = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  addMsg(`${greet}, ${cfg.title}. All systems online. Tap the reactor or press TALK to speak.`, "jarvis");
+  addMsg(`${greet}, ${cfg.title}. All systems online. Tap the orb to speak.`, "jarvis");
   if (!cfg.key) addMsg("Gemini API key not configured. Open settings (gear icon, top right) to enable conversation and news.", "sys");
   if (!SR) addMsg("This browser doesn't support voice input. Typing still works. For voice, use Chrome, Edge, or Safari.", "sys");
   if (location.protocol === "http:" && !/^(localhost|127\.)/.test(location.hostname))
