@@ -92,6 +92,14 @@ Gesture control on top of MediaPipe Hand Landmarker.
   - `processHand(world, image, now)` is the decision layer, kept separate from the camera loop so that synthetic landmarks can drive it in tests. It does a 5-frame majority vote, One Euro cursor smoothing, look-back pinch taps, drag-scroll, swipes and hold gestures (`HOLDS`).
 - **Shared camera:** hand control uses the front camera and VISION uses the back one. Starting either stops the other.
 
+### ar.html (AR lab)
+
+A standalone, Romanian-language, hand-controlled Three.js AR panel, opened from the AR button or by saying "open AR". It is an ES-module page, independent of `app.js`, and loads three.js and MediaPipe from jsDelivr (not the vendored engine).
+- It shares the app's `localStorage` settings: `jarvis.key` (Gemini), `jarvis.elKey` (ElevenLabs) and `jarvis.model`. Its own state uses the `jarvis-` prefix (dash).
+- Visual questions ("ce e asta?") attach a camera frame for object recognition.
+- Replies are spoken with ElevenLabs (the Jessica voice), with `speechSynthesis` as fallback.
+- Test hooks are exported on `window.__t`.
+
 ## Local-only files
 
 `ar/` (standalone AR panel HTML files the owner runs locally in Opera GX) is excluded through `.git/info/exclude`. The owner does **not** want it public, so never commit or push it.

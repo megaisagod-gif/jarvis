@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS · AR</title>
+<style>
+:root{--ink:#fff;--soft:#ffffffa8;--line:#ffffff2e;--hot:#ffb057;--pane:#0b0d0fd9}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#07080a;color:var(--ink);font:16px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#scene{touch-action:none}#hands{pointer-events:none;z-index:5}
+#v{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:brightness(var(--dim,1))}
+#vc{object-fit:cover;transform:scaleX(-1);display:none;filter:brightness(var(--dim,1))}body.synced #vc{display:block}body.synced #v{opacity:0}
+body[data-me=corner] #v{inset:auto 20px 20px auto;width:240px;height:150px;border-radius:14px;filter:none;z-index:3;pointer-events:none}
+body[data-me=off] #v{opacity:.01;width:2px;height:2px}
+button,select,input{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px}
+select,.txt{border-radius:12px;background:#15181b}
+button{cursor:pointer;white-space:nowrap}
+button.hover,button:hover{background:#ffffff2b}
+button.on{background:#fff;color:#000}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#unit{position:fixed;right:48px;top:50%;transform:translateY(-50%);width:392px;z-index:4;display:grid;gap:10px;transition:opacity .2s}
+body[data-side=left] #unit{right:auto;left:48px}
+body.busy #unit{opacity:.22}
+@media(orientation:landscape){body:has(.pop:not([hidden]):not(#help)) #unit{top:50px;transform:none}}
+#tn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#edge{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:4;width:36px;height:84px;padding:0;border-radius:14px 0 0 14px;border-right:0;background:#17191ce0;font-size:24px}
+#edge.on{color:#fff}
+body[data-side=left] #edge{right:auto;left:0;border-radius:0 14px 14px 0;border:1px solid var(--line);border-left:0}
+body.nopanel #unit,body.no-clock #clock,body.no-wx #wx,body.no-tiles #tiles,body.no-clock.no-wx #top>div:first-child,body.no-clock.no-wx.no-tiles #top{display:none}
+body.no-clock #wx{margin-top:0}body.no-tiles #top,body.no-clock.no-wx #top{grid-template-columns:1fr}
+#top{display:grid;grid-template-columns:152px 1fr;gap:10px}
+.dark{background:#17191ce0;border-radius:14px}
+#clock{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#clock b{height:66px;display:grid;place-items:center;font-size:46px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;background:linear-gradient(#34373b 49%,#0c0d0f 49% 51%,#2a2d30 51%);border-radius:10px}
+#wx{padding:9px 12px;margin-top:8px;display:grid;gap:4px;min-height:104px;align-content:center}
+#wx p{margin:0;display:flex;align-items:center;justify-content:space-between;font-size:14px}#wx strong{font-size:24px;font-weight:500}
+#wx svg{width:26px;height:26px}#wx small{font-size:13px;color:#ffffffc0}
+#tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tiles button{border:0;border-radius:16px;height:84px;padding:9px 12px;font-weight:600;font-size:15px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
+#tiles svg{width:28px;height:28px}
+#tiles button.hover,#tiles button:hover{box-shadow:0 0 0 3px #fff}
+#tiles button.on{box-shadow:0 0 0 3px var(--hot);color:#fff}
+#tg{background:#4a5fae}#tt{background:#d9667c}#ta{background:#1f8a86}#th{background:#b9772f}
+#tt b{font-size:26px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#dock{display:grid;grid-template-columns:repeat(9,1fr);padding:4px}
+#dock button{border:0;padding:0;height:42px;min-height:42px;display:grid;place-items:center;border-radius:11px}
+#dock svg{width:21px;height:21px}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dims{display:grid;grid-template-columns:repeat(3,1fr) 44px;gap:7px;padding:10px 12px;align-items:end}
+#dims label{font-size:13px;color:#ffffffc0;display:grid;gap:3px}
+#dims input[type=number]{width:100%;min-height:36px;padding:0 8px;border-radius:9px;background:#0008;color:#fff}
+#dims input[type=color]{width:44px;min-height:36px;padding:3px;border-radius:9px;background:#0008}
+#dims .wide{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:12px}#dims input[type=range]{min-height:28px;padding:0;border:0;accent-color:#fff}
+.pop{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--pane);border-radius:22px;padding:12px;z-index:6;width:max-content;max-width:calc(100vw - 72px)}
+#tabs,#moreb{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+#tabs button{min-height:40px;border-color:transparent}
+@media(orientation:portrait){#unit,body[data-side=left] #unit{right:auto;left:50%;top:auto;bottom:52px;transform:translateX(-50%)}.pop{bottom:470px}}
+@media(max-height:560px){#unit{zoom:.78}}
+#cards{display:grid;grid-template-columns:repeat(8,104px);gap:6px;margin-top:10px;justify-content:center}
+#cards button{border-radius:14px;border-color:transparent;padding:4px 2px 8px;font-size:13px;height:112px;display:grid;justify-items:center;align-content:end;white-space:normal;line-height:1.15;touch-action:none}
+#cards img{width:76px;height:70px;pointer-events:none}
+@media(max-width:920px){#cards{grid-template-columns:repeat(4,minmax(0,96px))}}
+#talk{display:flex;gap:6px;width:min(620px,calc(100vw - 48px))}#ask{flex:1;border-radius:999px}
+#say{margin:10px 8px 0;max-width:600px;max-height:24vh;overflow:auto}#say:empty{display:none}
+#help{left:44px;top:44px;bottom:auto;transform:none;width:min(390px,calc(100vw - 48px));max-height:calc(100vh - 88px);overflow:auto;font-size:15px}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0}#help dt{color:var(--hot)}#help dd{margin:0}
+#stat{position:fixed;left:40px;bottom:36px;z-index:3;color:var(--soft);font-size:13px;pointer-events:none;text-shadow:0 1px 4px #000}
+#toast{position:fixed;left:50%;top:40px;transform:translateX(-50%);background:var(--hot);color:#000;border-radius:999px;padding:8px 18px;z-index:20;max-width:70vw}#toast:empty{display:none}
+#setup{position:fixed;inset:0;z-index:10;background:#07080af2;display:grid;place-items:center;overflow:auto;padding:20px}
+#setup form{width:min(400px,100%);display:grid;gap:14px}#setup h1{margin:0;font-size:34px;font-weight:600;line-height:1.1}
+#setup p{margin:0;color:var(--soft);font-size:14px}#setup label{display:grid;gap:4px;margin-top:10px;font-size:14px}
+#go{background:#fff;color:#000;font-weight:600}
+#err{color:#000;background:var(--hot);padding:10px 14px;border-radius:12px;white-space:pre-line}#err:empty{display:none}
+body.holo{--hot:#6fe0ff}body.holo[data-me=full] #v,body.holo #vc{filter:brightness(calc(var(--dim,1)*.55)) saturate(.6)}
+[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body data-me="full" data-side="right">
+<video id="v" playsinline muted autoplay></video><canvas id="vc"></canvas><canvas id="scene"></canvas><canvas id="hands"></canvas>
+<button id="edge" data-a="panel" aria-label="Ascunde panoul">›</button>
+<div id="unit"><div id="top"><div><div id="clock"><b id="hh"></b><b id="mm"></b></div><div id="wx" class="dark"><p><strong id="deg">–</strong><span id="wi"></span></p><small id="wd">Suceava</small><small id="date"></small></div></div>
+<div id="tiles"><button id="tg" data-a="gal"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Galerie</button><button id="tt" data-a="timer"><b id="tv">15:00</b><span id="tn">Pornește</span></button><button id="ta" data-a="ai"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.500 18.500h5"/></svg>Întreabă AI</button><button id="th" data-a="help"><svg class="i" viewBox="0 0 24 24"><path d="M8 12V5.500a1.500 1.500 0 013 0V11m0-1V4.500a1.500 1.500 0 013 0V11m0-.500V6a1.500 1.500 0 013 0v8a6 6 0 01-6 6c-3 0-4.500-1.500-6-4l-2-3.500c-.800-1.500 1-2.500 2-1.500L8 13"/></svg>Gesturi</button></div></div>
+<div id="dock" class="dark"></div>
+<div id="dims" class="dark" hidden><label>Lățime, cm<input id="dx" type="number" min="0.1" step="0.5"></label><label>Înălțime<input id="dy" type="number" min="0.1" step="0.5"></label><label>Adâncime<input id="dz" type="number" min="0.1" step="0.5"></label><input id="col" type="color" aria-label="Culoare"><label class="wide">Opacitate<input id="op" type="range" min="10" max="100" step="5"></label></div></div>
+<div class="pop" id="gal" hidden><div id="tabs"></div><div id="cards"></div></div>
+<div class="pop" id="more" hidden><div id="moreb"></div></div>
+<div class="pop" id="ai" hidden><form id="talk"><button type="button" id="mic">Vorbește</button><input id="ask" autocomplete="off" placeholder="De exemplu: construiește un avion"><button>Trimite</button></form><div id="say" aria-live="polite"></div></div>
+<div class="pop" id="help" hidden><dl>
+<dt>Index + degetul mare</dt><dd>Prinzi un obiect și îl muți. Pe gol, rotești scena. Pe butoane, apeși.</dd>
+<dt>Punctele albe</dt><dd>Prinde-le cu indexul și trage: schimbi lățimea, înălțimea sau adâncimea.</dd>
+<dt>Aruncat la coș</dt><dd>Cât ții un obiect, aruncă-l rapid în orice direcție: apare un coș de baschet acolo și obiectul intră, adică e șters. Merge și să-l lași în coșul din colț. „Înapoi” îl aduce la loc.</dd>
+<dt>Mijlociu + mare</dt><dd>Rotești obiectul, inclusiv din încheietură. Dă-i drumul din mișcare și se învârte singur.</dd>
+<dt>Inelar + mare</dt><dd>Pe obiect, îl mărești sau micșorezi. Pe gol, desfaci construcția în piese și o strângi la loc. Trage sus sau jos.</dd>
+<dt>Mic + mare, ținut</dt><dd>Pe obiect, îl pui pe mână. Pe gol, chemi sau scoți mănușile Iron Man.</dd>
+<dt>Mănușile Iron Man</dt><dd>Bagă mâna în mănușa albastră. Pumnul ținut o face din metal sau înapoi hologramă.</dd>
+<dt>Palmă deschisă spre cameră, ținută</dt><dd>Obiectul ales plutește ca hologramă deasupra palmei și se rotește. Strânge mâna ca să-l lași la loc.</dd>
+
+<dt>Pocnit</dt><dd>Cu Infinity Gauntlet: mijlociu + mare, apoi lovește palma. Pornește puterile montate.</dd>
+<dt>Palmă deschisă, cu armură</dt><dd>Cu armura de metal, încarci repulsorul și tragi.</dd>
+<dt>Repulsor</dt><dd>Cu mănușile Iron Man din metal, palma deschisă trage și sparge obiectul cel mai apropiat. Bucățile cad cu fizică.</dd>
+<dt>Antrenează mâna</dt><dd>Din „Mai mult”: faci 10 gesturi câte 3 secunde și JARVIS învață mâna ta. La final îți spune precizia.</dd>
+<dt>Joc de baschet</dt><dd>Din „Mai mult”: 60 de secunde, coșul se mișcă, aruncă mingea cu index + mare. Recordul se salvează.</dd>
+<dt>Masa mea</dt><dd>Din „Mai mult”: ții palma pe masă 3 secunde. Apoi obiectele lăsate din mână cad și sar pe masă.</dd>
+<dt>Scanează</dt><dd>Ții un obiect real în fața camerei și JARVIS îl reface ca hologramă 3D (cere cheia Gemini).</dd>
+<dt>„JARVIS, …”</dt><dd>Cu „Ascultă mereu” pornit: „JARVIS, joc de baschet”, „JARVIS, șterge tot”, „JARVIS, scanează”, „JARVIS, fă un cub roșu”.</dd>
+<dt>Săgeata din margine</dt><dd>Ascunzi sau aduci panoul. Din „Mai mult” ascunzi fiecare widget.</dd>
+<dt>Două mâini, index</dt><dd>Depărtează-le pentru zoom. Dacă ții un obiect, îl întinzi.</dd>
+<dt>Semnul păcii</dt><dd>Lamă: treci mâna peste obiect, apoi strânge degetele ca să tai.</dd>
+<dt>Picătura din panou</dt><dd>Schimbi transparența obiectului ales. Fără selecție, a tuturor.</dd>
+<dt>Trei degete, ținut</dt><dd>Deschizi sau închizi galeria.</dd>
+<dt>Deget mare în sus, ținut</dt><dd>Duplici obiectul ales.</dd>
+<dt>Pumn, ținut</dt><dd>Centrezi vederea.</dd></dl></div>
+<div id="stat" hidden></div><div id="toast" role="status"></div>
+<input id="file" type="file" multiple hidden accept=".stl,.obj,.glb,.step,.stp">
+<div id="setup"><form id="sf"><h1>Panou JARVIS</h1><div id="err" role="alert"></div>
+<button id="go">Pornește camera</button><button type="button" id="nocam">Folosește mouse-ul</button>
+<details><summary>Opțiuni</summary>
+<label>Camera <select id="cam"><option value="">Automat (iPhone, dacă apare)</option></select></label>
+<label>Sensibilitate degete <select id="sens"><option value=".85">Strictă, mai puține apăsări din greșeală</option><option value="1" selected>Normală</option><option value="1.2">Sensibilă, prinde mai ușor</option></select></label>
+<label>Precizie detecție <select id="det"><option value="640" selected>Normală, cea mai rapidă</option><option value="960">Mare, degete mai precise de departe</option><option value="1280">Maximă, pentru laptop puternic</option></select></label>
+<label>Mâini urmărite <select id="nh"><option value="2" selected>2, o persoană</option><option value="4">4, două persoane</option></select></label>
+<label>Cheie API Gemini <input class="txt" id="key" type="password" autocomplete="off" placeholder="Aceeași cheie ca în aplicația JARVIS"></label> <label>Cheie ElevenLabs, vocea Jessica <input class="txt" id="elkey" type="password" autocomplete="off" placeholder="Opțional. Fără ea vorbește vocea browserului"></label>
+<label>Model AI <select id="model"><option value="gemini-3.8-flash">Gemini 3.8 Flash, recomandat</option><option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite, cel mai rapid</option></select></label></details>
+<p>Imaginea camerei nu pleacă de pe laptop. Întrebările către AI și vocea ajung la Google.</p></form></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {STLExporter} from 'three/addons/exporters/STLExporter.js';
+import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+const $=i=>document.getElementById(i),V3=THREE.Vector3,Q4=THREE.Quaternion;
+let toastT;const toast=(s,ms=3000)=>{$('toast').textContent=s;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').textContent='',ms)};
+
+/* ================= scena. 1 unitate = 10 cm ================= */
+const R=new THREE.WebGLRenderer({canvas:$('scene'),antialias:devicePixelRatio<1.5,alpha:true,powerPreference:'high-performance'});
+let ratio=Math.min(devicePixelRatio,1.5),peak=60;const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,200);
+const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;scene.environment=env;scene.environmentIntensity=.75;
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(3,6,5);scene.add(sun);
+const pivot=new THREE.Group();scene.add(pivot);const hud=$('hands'),g=hud.getContext('2d');let W=1,H=1;
+function size(){W=innerWidth;H=innerHeight;R.setPixelRatio(ratio);R.setSize(W,H,false);cam.aspect=W/H;cam.position.z=W<H?9:6.4;cam.updateProjectionMatrix();cam.updateMatrixWorld();const d=Math.min(devicePixelRatio,1.5);hud.width=W*d;hud.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+const qT=new Q4(),panT=new THREE.Vector2(),spin=new THREE.Vector2();let zoomT=1,zoom=1;
+const eul=(x,y,z=0)=>new Q4().setFromEuler(new THREE.Euler(x,y,z)),X=new V3(1,0,0),Y=new V3(0,1,0),Z=new V3(0,0,1);
+const turn=(q,dx,dy,dz=0)=>{q.premultiply(new Q4().setFromAxisAngle(Y,dx)).premultiply(new Q4().setFromAxisAngle(X,dy));if(dz)q.premultiply(new Q4().setFromAxisAngle(Z,dz));return q.normalize()};
+const zoomBy=f=>zoomT=Math.min(20,Math.max(.05,zoomT*f));
+
+/* ================= piese ================= */
+let HOT='#6fe0ff',holo=true;try{holo=localStorage.getItem('jarvis-stil')!=='solid'}catch{}
+const HU={value:1},HT={value:0};
+let parts=[],sel=null,hover=null,nid=1;const undo=[];
+function material(c,a=1,u=HU){const m=new THREE.MeshStandardMaterial({color:c,metalness:.15,roughness:.45,side:THREE.DoubleSide,transparent:a<1,opacity:a,depthWrite:a>=1});if(!u)return m;
+ m.onBeforeCompile=s=>{s.uniforms.uH=u;s.uniforms.uT=HT;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uH,uT;').replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(uH>0.){float f=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.5);float sl=.84+.16*sin(gl_FragCoord.y*1.5-uT*5.);vec3 hc=mix(mix(vec3(.05,.5,.95),diffuse,.14),vec3(.62,.95,1.),f);gl_FragColor=mix(gl_FragColor,vec4(hc*sl,(.17+.6*f)*sl*mix(.5,1.,opacity)),uH);}')};m.customProgramCacheKey=()=>'holo';return m}
+function setAlpha(p,a){p.alpha=a;const m=p.m.material,t=(holo&&!p.solid)||a<1;m.opacity=a;m.depthWrite=!t;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}}
+function style(){HU.value=holo?1:0;HOT=holo?'#6fe0ff':'#ffb057';document.body.classList.toggle('holo',holo);hot.set(HOT);parts.forEach(p=>setAlpha(p,p.alpha))}
+let ghost=1,rects=[],rt=-1e9;
+const boxOf=geo=>{if(!geo.boundingBox)geo.computeBoundingBox();return geo.boundingBox.getSize(new V3())};
+function center(geo){geo.computeBoundingBox();const c=geo.boundingBox.getCenter(new V3());geo.translate(-c.x,-c.y,-c.z);geo.computeBoundingBox();return c}
+function mk(s){const m=new THREE.Mesh(s.geo,material(s.color,s.alpha??ghost,s.solid?null:HU)),p={id:nid++,geo:s.geo,color:s.color,alpha:s.alpha??ghost,group:s.group||0,solid:!!s.solid,m,pos:s.pos.clone(),quat:s.quat.clone(),scale:s.scale.clone(),tris:(s.geo.index?.count||s.geo.attributes.position.count)/3};
+ m.userData.p=p;if(p.tris<30000){s.geo.userData.edges??=new THREE.EdgesGeometry(s.geo,28);p.line=new THREE.LineSegments(s.geo.userData.edges,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.22}));m.add(p.line)}
+ m.position.copy(p.pos);m.quaternion.copy(p.quat);m.scale.copy(p.scale);pivot.add(m);parts.push(p);setAlpha(p,p.alpha);return p}
+function rm(p){pivot.remove(p.m);p.m.material.dispose();p.line?.material.dispose();parts.splice(parts.indexOf(p),1);if(sel===p)select(null);if(hover===p)hover=null}
+const state=()=>parts.map(p=>({geo:p.geo,color:p.color,alpha:p.alpha,group:p.group,solid:p.solid,pos:p.pos.clone(),quat:p.quat.clone(),scale:p.scale.clone(),sel:p===sel}));
+function mark(){undo.push(state());if(undo.length>60)undo.shift()}
+function restore(s){[...parts].forEach(rm);let k=null;for(const o of s){const p=mk(o);if(o.sel)k=p}select(k);save()}
+function doUndo(){const s=undo.pop();s?(restore(s),toast('Anulat',900)):toast('Nu mai e nimic de anulat',1500)}
+const mates=p=>p.group?parts.filter(o=>o.group===p.group):[p];
+let ex=0,exT=0;const exC=new V3(),shown=p=>p.pos.clone().addScaledVector(p.pos.clone().sub(exC),ex);
+function snapNow(p){p.m.position.copy(shown(p));p.m.quaternion.copy(p.quat);p.m.scale.copy(p.scale);p.m.updateMatrixWorld(true)}
+const dimOf=p=>boxOf(p.geo).multiply(p.scale);
+function select(p){sel=p;$('dims').hidden=!p;readDims()}
+function readDims(){if(!sel)return;const d=dimOf(sel);['x','y','z'].forEach(a=>{const e=$('d'+a);if(document.activeElement!==e)e.value=+(d[a]*10).toFixed(1)});$('col').value='#'+new THREE.Color(sel.color).getHexString();$('op').value=sel.alpha*100}
+let opM=false;$('op').oninput=e=>{if(!sel)return;if(!opM){mark();opM=true}for(const p of mates(sel))setAlpha(p,e.target.value/100)};$('op').onchange=()=>{opM=false;save()};
+function glass(){const set=sel?mates(sel):parts,v=(sel?sel.alpha:ghost)>.8?.55:(sel?sel.alpha:ghost)>.4?.25:1;if(parts.length)mark();set.forEach(p=>setAlpha(p,v));if(!sel)ghost=v;save();toast((sel?'Obiect':'Toate piesele')+(v===1?': opac':': '+Math.round(v*100)+'% opac'),1500)}
+function setDim(p,a,v,sign=0,from){const b=boxOf(p.geo)[a],old=from?.size??b*p.scale[a],base=from?.pos??p.pos;v=Math.min(200,Math.max(.02,v));p.scale[a]=v/Math.max(b,1e-6);if(sign)p.pos.copy(base).add(new V3(+(a==='x'),+(a==='y'),+(a==='z')).applyQuaternion(p.quat).multiplyScalar(sign*(v-old)/2))}
+for(const a of['x','y','z'])$('d'+a).onchange=e=>{const v=parseFloat(e.target.value);if(sel&&v>0){mark();setDim(sel,a,v/10);save()}readDims()};
+$('col').onchange=e=>{if(sel){mark();for(const p of mates(sel)){p.color=new THREE.Color(e.target.value).getHex();p.m.material.color.set(p.color)}save()}};
+/* cutia in coordonatele scenei */
+function aabb(p){const d=dimOf(p).multiplyScalar(.5),m=new THREE.Matrix4().makeRotationFromQuaternion(p.quat).elements,r=new V3(Math.abs(m[0])*d.x+Math.abs(m[4])*d.y+Math.abs(m[8])*d.z,Math.abs(m[1])*d.x+Math.abs(m[5])*d.y+Math.abs(m[9])*d.z,Math.abs(m[2])*d.x+Math.abs(m[6])*d.y+Math.abs(m[10])*d.z);return new THREE.Box3(p.pos.clone().sub(r),p.pos.clone().add(r))}
+let magnet=true;
+function snapDelta(set){const o=new V3();if(!magnet)return o;const me=new THREE.Box3();set.forEach(p=>me.union(aabb(p)));const tol=Math.min(.22,13/pxPerUnit());const others=parts.filter(p=>!set.includes(p));if(others.length>250)return o;
+ const near=others.map(aabb).filter(b=>b.clone().expandByScalar(tol).intersectsBox(me));
+ for(const a of['x','y','z']){let best=tol;for(const b of near){const c=(me.min[a]+me.max[a])/2,bc=(b.min[a]+b.max[a])/2;for(const d of[b.max[a]-me.min[a],b.min[a]-me.max[a],b.min[a]-me.min[a],b.max[a]-me.max[a],bc-c])if(Math.abs(d)<Math.abs(best)){best=d;o[a]=d}}}return o}
+const pxPerUnit=()=>H/(2*Math.tan(cam.fov*Math.PI/360)*cam.position.z)*pivot.scale.x;
+function freeSpot(){return pivot.worldToLocal(new V3(...off(),0))}
+const off=()=>{if(document.body.classList.contains('nopanel'))return[0,0];const u=2*Math.tan(cam.fov*Math.PI/360)*cam.position.z/H;return W>H?[(document.body.dataset.side==='left'?1:-1)*215*u,0]:[0,200*u]};
+function fit(){exT=0;const b=new THREE.Box3();parts.forEach(p=>b.union(aabb(p)));spin.set(0,0);qT.copy(eul(.4,-.55));if(b.isEmpty()){zoomT=1;panT.set(...off());return}const r=b.getSize(new V3()).length()/2||1;zoomT=Math.min(20,Math.max(.05,1.5/r));const c=b.getCenter(new V3()).applyQuaternion(qT).multiplyScalar(-zoomT);panT.set(c.x+off()[0],c.y+off()[1])}
+function del(){if(!sel)return toast('Alege întâi un obiect');mark();mates(sel).forEach(rm);select(null);save()}
+function dup(){if(!sel)return toast('Alege întâi un obiect');mark();const set=mates(sel),b=new THREE.Box3();set.forEach(p=>b.union(aabb(p)));const dx=b.max.x-b.min.x,G=set[0].group?Date.now():0;let k;for(const p of set){const n=mk({...p,group:G,pos:p.pos.clone().add(new V3(dx+.2,0,0))});if(p===sel)k=n}select(k);save()}
+function join(){if(!sel)return toast('Alege o piesă din construcție');const set=new Set(mates(sel)),q=[...set];while(q.length){const b=aabb(q.pop()).expandByScalar(.03);for(const p of parts)if(!set.has(p)&&b.intersectsBox(aabb(p)))for(const m of mates(p))if(!set.has(m)){set.add(m);q.push(m)}}if(set.size<2)return toast('Nicio piesă nu atinge obiectul ales');mark();const id=Date.now();set.forEach(p=>p.group=id);save();toast(set.size+' piese unite')}
+function split(){if(!sel?.group)return toast('Obiectul ales nu face parte dintr-un grup');mark();mates(sel).forEach(p=>p.group=0);save();toast('Piesele sunt separate')}
+
+/* ================= taiere cu plan, cu capac inchis ================= */
+function slice(src,n,c){const geo=src.index?src.toNonIndexed():src;if(!geo.attributes.normal)geo.computeVertexNormals();const P=geo.attributes.position.array,N=geo.attributes.normal.array,sz=boxOf(src).length(),eps=sz*1e-5,out=[{p:[],n:[]},{p:[],n:[]}],segs=[];
+ const vt=i=>{let d=P[i]*n.x+P[i+1]*n.y+P[i+2]*n.z-c;if(Math.abs(d)<eps)d=eps;return{p:[P[i],P[i+1],P[i+2]],n:[N[i],N[i+1],N[i+2]],d}};
+ const mid=(a,b)=>{if(a.d<b.d)[a,b]=[b,a];const t=a.d/(a.d-b.d),f=(u,v)=>u.map((x,i)=>x+(v[i]-x)*t);return{p:f(a.p,b.p),n:f(a.n,b.n)}};
+ const put=(s,...v)=>{for(const k of v){out[s].p.push(...k.p);out[s].n.push(...k.n)}};
+ for(let i=0;i<P.length;i+=9){const v=[vt(i),vt(i+3),vt(i+6)],pos=v.filter(k=>k.d>0).length;if(pos===3||pos===0){put(pos?0:1,...v);continue}
+  const lone=pos===1,k=v.findIndex(q=>(q.d>0)===lone),a=v[k],b=v[(k+1)%3],d=v[(k+2)%3],ab=mid(a,b),ad=mid(a,d),s=lone?0:1;put(s,a,ab,ad);put(1-s,ab,b,d,ab,d,ad);segs.push(lone?[ad.p,ab.p]:[ab.p,ad.p])}
+ if(!out[0].p.length||!out[1].p.length)return null;
+ const key=p=>p.map(x=>Math.round(x/eps/2)).join(),map=new Map;for(const s of segs){const k=key(s[0]);if(k===key(s[1]))continue;(map.get(k)||map.set(k,[]).get(k)).push(s)}
+ const w=n.clone().negate(),u=new V3().crossVectors(Math.abs(w.y)<.9?Y:X,w).normalize(),vv=new V3().crossVectors(w,u),loops=[];
+ for(const[k0,l]of map)while(l.length){let s=l.pop();const pts=[s[0]];let ok=false;for(let i=0;i<segs.length;i++){const k=key(s[1]);if(k===k0){ok=true;break}const nx=map.get(k);if(!nx?.length)break;s=nx.pop();pts.push(s[0])}if(ok&&pts.length>2){const f=pts.map(p=>{const q=new THREE.Vector2(p[0]*u.x+p[1]*u.y+p[2]*u.z,p[0]*vv.x+p[1]*vv.y+p[2]*vv.z);q.src=p;return q});loops.push({f,a:THREE.ShapeUtils.area(f)})}}
+ const inside=(p,f)=>{let r=false;for(let i=0,j=f.length-1;i<f.length;j=i++)if((f[i].y>p.y)!==(f[j].y>p.y)&&p.x<(f[j].x-f[i].x)*(p.y-f[i].y)/(f[j].y-f[i].y)+f[i].x)r=!r;return r};
+ const outer=loops.filter(l=>l.a>0).sort((a,b)=>a.a-b.a);outer.forEach(o=>o.h=[]);for(const h of loops)if(h.a<0)outer.find(o=>o.a>-h.a&&inside(h.f[0],o.f))?.h.push(h.f);
+ const wn=w.toArray(),nn=n.toArray();for(const o of outer){const all=[o.f,...o.h].flat();for(const t of THREE.ShapeUtils.triangulateShape(o.f,o.h)){let[a,b,d]=t.map(i=>all[i]);if((b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x)<0)[b,d]=[d,b];put(0,{p:a.src,n:wn},{p:b.src,n:wn},{p:d.src,n:wn});put(1,{p:a.src,n:nn},{p:d.src,n:nn},{p:b.src,n:nn})}}
+ return out.map(o=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));e.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));return e})}
+const ray=new THREE.Raycaster(),ndc=(x,y)=>new THREE.Vector2(x/W*2-1,1-y/H*2);
+function pick(x,y,fat=0){let best=null;for(const[a,b]of fat?[[0,0],[fat,0],[-fat,0],[0,fat],[0,-fat]]:[[0,0]]){ray.setFromCamera(ndc(x+a,y+b),cam);const h=ray.intersectObjects(parts.map(p=>p.m),false)[0];if(h&&(!best||h.distance<best.distance))best=h;if(best&&!a&&!b)break}return best?.object.userData.p||null}
+function cutLine(a,b){if(Math.hypot(a.x-b.x,a.y-b.y)<50)return toast('Trage lama peste tot obiectul',1500);pivot.updateMatrixWorld(true);const hit=new Set;for(let i=0;i<=30;i++){const p=pick(a.x+(b.x-a.x)*i/30,a.y+(b.y-a.y)*i/30);if(p)hit.add(p)}if(!hit.size)return toast('Lama nu a atins niciun obiect',1500);
+ const dir=p=>new V3(ndc(p.x,p.y).x,ndc(p.x,p.y).y,.5).unproject(cam).sub(cam.position),n=dir(a).cross(dir(b)).normalize(),before=state();let done=0,last;
+ for(const p of hit){snapNow(p);const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,cam.position).applyMatrix4(p.m.matrixWorld.clone().invert());pl.normalize();const r=slice(p.geo,pl.normal,-pl.constant);if(!r)continue;const off=n.clone().transformDirection(pivot.matrixWorld.clone().invert()).multiplyScalar(5/pxPerUnit());
+  r.forEach((geo,i)=>{const c=center(geo);last=mk({geo,color:p.color,alpha:p.alpha,quat:p.quat,scale:p.scale,pos:c.multiply(p.scale).applyQuaternion(p.quat).add(p.pos).addScaledVector(off,i?-1:1)})});rm(p);done++}
+ if(done){undo.push(before);select(last);save();toast('Tăiat',900)}}
+
+/* ================= galerii ================= */
+const G=THREE,box=(x,y,z,a=0,b=0,c=0,r)=>at(new G.BoxGeometry(x,y,z),a,b,c,r),cyl=(r,h,a=0,b=0,c=0,q,r2=r,n=40)=>at(new G.CylinderGeometry(r2,r,h,n),a,b,c,q);
+function at(geo,x=0,y=0,z=0,r){if(r)geo.applyQuaternion(eul(...r));return geo.translate(x,y,z)}
+function merge(l){const p=[],n=[];for(const a of l){const e=a.index?a.toNonIndexed():a;if(!e.attributes.normal)e.computeVertexNormals();for(const v of e.attributes.position.array)p.push(v);for(const v of e.attributes.normal.array)n.push(v)}const o=new G.BufferGeometry();o.setAttribute('position',new G.Float32BufferAttribute(p,3));o.setAttribute('normal',new G.Float32BufferAttribute(n,3));return o}
+const poly=(pts,d,holes=[])=>{const s=new G.Shape(pts.map(p=>new G.Vector2(...p)));for(const[x,y,r]of holes){const h=new G.Path;h.absarc(x,y,r,0,Math.PI*2,true);s.holes.push(h)}return new G.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:32}).translate(0,0,-d/2)};
+const ngon=(n,r,o=0)=>Array.from({length:n},(_,i)=>[Math.cos(i/n*6.28319+o)*r,Math.sin(i/n*6.28319+o)*r]);
+const lathe=(p,n=48)=>new G.LatheGeometry(p.map(q=>new G.Vector2(...q)),n);
+const brick=(a,b,h=.48)=>{const l=[box(a*.4,h,b*.4)];for(let i=0;i<a;i++)for(let j=0;j<b;j++)l.push(cyl(.12,.1,(i-(a-1)/2)*.4,h/2+.05,(j-(b-1)/2)*.4,0,.12,20));return merge(l)};
+const gearG=(n,r)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.28319,d=3.14159/n;for(const[k,o]of[[.82,0],[.82,.7],[1,1],[1,1.6]])p.push([Math.cos(a+d*o)*r*k,Math.sin(a+d*o)*r*k])}return poly(p,.2,[[0,0,r*.2]])};
+const capped=(t,k)=>{const q=t.attributes.position,l=[t],n=q.count-k-1,v=i=>new V3().fromBufferAttribute(q,i);for(const[o,f]of[[0,1],[n,0]]){const a=[],c=new V3;for(let i=0;i<k;i++)c.add(v(o+i));c.divideScalar(k);for(let i=0;i<k;i++)a.push(...c.toArray(),...v(o+i+f*0+(f?0:1)).toArray(),...v(o+i+(f?1:0)).toArray());const e=new G.BufferGeometry;e.setAttribute('position',new G.Float32BufferAttribute(a,3));e.computeVertexNormals();l.push(e)}return merge(l)};
+const H9=Math.PI/2,GAL={
+Forme:[['Cub',0xe9e4da,()=>box(1,1,1)],['Cilindru',0xd9c7a8,()=>cyl(.5,1)],['Sferă',0xc9d6dc,()=>new G.SphereGeometry(.5,48,28)],['Con',0xd8a47c,()=>cyl(.5,1,0,0,0,0,0)],['Piramidă',0xe0b95b,()=>cyl(.7,.9,0,0,0,[0,H9/2],0,4)],['Inel',0xb7c4b1,()=>new G.TorusGeometry(.42,.14,24,60)],['Prismă',0xc08d86,()=>poly([[-.6,-.4],[.6,-.4],[0,.6]],1)],['Tub',0x9fb0b8,()=>poly(ngon(48,.5),1,[[0,0,.36]])]],
+Cuburi:[['Cub 2×2',0xc8372d,()=>brick(2,2)],['Cub 2×4',0x2f63b5,()=>brick(4,2)],['Cub 1×4',0xf0bd2d,()=>brick(4,1)],['Cub 1×1',0x3f8f4f,()=>brick(1,1)],['Placă 4×4',0x8d9599,()=>brick(4,4,.16)],['Placă 8×8',0x4d8a50,()=>brick(8,8,.16)],['Pantă',0xc8372d,()=>poly([[-.4,-.24],[.4,-.24],[-.1,.24],[-.4,.24]],.8)],['Rotund',0xf2f2ee,()=>merge([cyl(.2,.48),cyl(.12,.1,0,.29)])]],
+Casă:[['Perete',0xe8dfcf,()=>box(2,1.4,.12)],['Perete cu ușă',0xe8dfcf,()=>poly([[-1,-.7],[-.3,-.7],[-.3,.35],[.3,.35],[.3,-.7],[1,-.7],[1,.7],[-1,.7]],.12)],['Perete cu geam',0xe8dfcf,()=>{const s=new G.Shape([[-1,-.7],[1,-.7],[1,.7],[-1,.7]].map(p=>new G.Vector2(...p)));s.holes.push(new G.Path([[-.4,-.2],[-.4,.4],[.4,.4],[.4,-.2]].map(p=>new G.Vector2(...p))));return new G.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false}).translate(0,0,-.06)}],['Podea',0xa87b52,()=>box(2,.1,2)],['Acoperiș',0xa8452f,()=>poly([[-1.15,0],[1.15,0],[0,.8]],2.2)],['Scări',0xbdb6aa,()=>poly([[0,0],[1,0],[1,1],[.75,1],[.75,.75],[.5,.75],[.5,.5],[.25,.5],[.25,.25],[0,.25]],.8)],['Stâlp',0xd8d3c8,()=>merge([box(.4,.1,.4,0,-.65),cyl(.13,1.2),box(.4,.1,.4,0,.65)])],['Copac',0x4f8a4a,()=>merge([cyl(.08,.5,0,-.6),cyl(.42,.7,0,0,0,0,0),cyl(.32,.6,0,.38,0,0,0)])]],
+Mecanică:[['Roată dințată',0x9aa5ab,()=>gearG(18,.6)],['Roată mică',0xc99a4a,()=>gearG(10,.35)],['Piuliță',0x9aa5ab,()=>poly(ngon(6,.35),.25,[[0,0,.18]])],['Șurub',0x9aa5ab,()=>merge([poly(ngon(6,.3),.2).rotateX(H9).translate(0,.4,0),cyl(.17,.8,0,-.1)])],['Ax',0xb9c0c4,()=>cyl(.1,2,0,0,0,[0,0,H9])],['Rulment',0xb9c0c4,()=>merge([poly(ngon(48,.5),.2,[[0,0,.4]]),poly(ngon(48,.25),.2,[[0,0,.12]]),...ngon(9,.325).map(p=>at(new G.SphereGeometry(.07,16,12),p[0],p[1]))])],['Colțar',0xc87b3c,()=>merge([box(.8,.1,.6,0,-.35),box(.1,.6,.6,-.35)])],['Arc',0xd6d6d2,()=>{class C extends G.Curve{getPoint(t){const a=t*37.7;return new V3(Math.cos(a)*.3,(t-.5)*1.1,Math.sin(a)*.3)}}return capped(new G.TubeGeometry(new C,220,.04,10,false),10)}]],
+Avion:[['Fuselaj',0xeef0f0,()=>cyl(.25,2.2,0,0,0,[0,0,H9])],['Bot',0xeef0f0,()=>at(lathe([[0,0],[.25,0],[.23,.2],[.17,.4],[.08,.56],[0,.6]]),0,0,0,[0,0,H9])],['Coadă',0xeef0f0,()=>cyl(.25,.9,0,0,0,[0,0,-H9],.07)],['Aripă',0xc9ced1,()=>poly([[-.4,0],[.35,0],[-.1,1.7],[-.4,1.7]],.07).rotateX(H9)],['Ampenaj',0xc8372d,()=>poly([[-.3,0],[.3,0],[-.05,.7],[-.3,.7]],.06)],['Motor',0x7f8a90,()=>merge([poly(ngon(40,.19),.6,[[0,0,.15]]).rotateY(H9),cyl(.05,.5,0,0,0,[0,0,H9])])],['Elice',0x6d767b,()=>merge([cyl(.08,.2,0,0,0,[0,0,H9]),box(.03,.7,.12,0,.38,0,[0,.4]),box(.03,.7,.12,0,-.38,0,[0,-.4])])],['Tren aterizare',0x6d767b,()=>merge([cyl(.03,.45,0,.15),cyl(.13,.08,0,-.1,.07,[H9]),cyl(.13,.08,0,-.1,-.07,[H9])])]],
+Mașină:[['Șasiu',0x6d767b,()=>box(2,.15,.9)],['Caroserie',0xc8372d,()=>poly([[-1.05,0],[1.05,0],[1.05,.3],[.55,.36],[.25,.68],[-.55,.68],[-.85,.36],[-1.05,.34]],.9)],['Roată',0x596064,()=>new G.TorusGeometry(.21,.09,20,40)],['Jantă',0xc9ced1,()=>merge([poly(ngon(40,.2),.08,[[0,0,.16]]),cyl(.05,.1,0,0,0,[H9]),...[0,1,2,3,4].map(i=>box(.17,.035,.05,.1,0,0).rotateZ(i*1.2566))])],['Volan',0x596064,()=>merge([new G.TorusGeometry(.25,.03,14,40),box(.46,.05,.04),box(.05,.24,.04,0,-.12)])],['Scaun',0x6b4a3a,()=>merge([box(.4,.12,.4),box(.1,.55,.4,-.18,.28,0,[0,0,.15])])],['Far',0xf4e6b0,()=>at(lathe([[0,0],...Array.from({length:13},(_,i)=>[Math.cos(i/12*H9)*.12,Math.sin(i/12*H9)*.12])].map((q,i)=>i===13?[0,.12]:q)),0,0,0,[0,0,-H9])],['Eleron',0x596064,()=>merge([box(.3,.04,1,0,.2),box(.06,.2,.05,0,.1,.35),box(.06,.2,.05,0,.1,-.35)])]],
+Cameră:[['Birou',0xb98a5a,()=>merge([box(1.6,.07,.8,0,.4),...[[-.74,-.34],[.74,-.34],[-.74,.34],[.74,.34]].map(([x,z])=>box(.07,.8,.07,x,0,z))])],['Scaun',0x7a5138,()=>merge([box(.5,.06,.5),box(.5,.6,.05,0,.33,-.22),...[[-.21,-.21],[.21,-.21],[-.21,.21],[.21,.21]].map(([x,z])=>box(.05,.45,.05,x,-.25,z))])],['Raft',0xb98a5a,()=>merge([box(.05,1.6,.35,-.5),box(.05,1.6,.35,.5),...[-.77,-.26,.26,.77].map(y=>box(1,.05,.35,0,y))])],['Pat',0xd6dde0,()=>merge([box(1,.2,2),box(.9,.15,1.9,0,.17),box(1,.7,.07,0,.2,-1),box(.6,.12,.3,0,.3,-.75)])],['Lampă',0xe0b95b,()=>merge([cyl(.2,.05,0,-.5),cyl(.02,.8,0,-.1),cyl(.26,.32,0,.38,0,0,.14)])],['Monitor',0x596064,()=>merge([box(1.1,.64,.05,0,.2),box(.08,.3,.05,0,-.24),box(.4,.03,.25,0,-.39)])],['Cană',0xf2f2ee,()=>merge([lathe([[0,-.2],[.17,-.2],[.17,.2],[.14,.2],[.14,-.16],[0,-.16]]),new G.TorusGeometry(.09,.022,12,36).scale(.75,1,1).translate(.2,0,0)])],['Suport telefon',0x8d9599,()=>merge([box(.8,.06,.7),box(.8,.9,.06,0,.42,-.12,[-.3]),box(.8,.16,.06,0,.1,.24)])]]};
+let tab='Forme';const thumbs={};
+function thumb(cat){if(thumbs[cat])return thumbs[cat];const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(152,140,false);const s=new THREE.Scene,c=new THREE.PerspectiveCamera(30,152/140,.1,50);s.add(new THREE.HemisphereLight(0xffffff,0x59616a,2.6));const d=new THREE.DirectionalLight(0xffffff,2.4);d.position.set(2,4,3);s.add(d);
+ const o=GAL[cat].map(([,col,f])=>{const geo=f();center(geo);const m=new THREE.Mesh(geo,material(col,1,null));m.quaternion.copy(eul(.45,-.6));s.add(m);c.position.z=boxOf(geo).length()/2*4.3;r.render(s,c);const u=r.domElement.toDataURL();s.remove(m);geo.dispose();return u});r.dispose();r.forceContextLoss();return thumbs[cat]=o}
+function drawGal(){$('tabs').innerHTML=Object.keys(GAL).map(k=>`<button data-tab="${k}" class="${k===tab?'on':''}">${k}</button>`).join('');const t=thumb(tab);$('cards').innerHTML=GAL[tab].map((o,i)=>`<button data-i="${i}"><img src="${t[i]}" alt="">${o[0]}</button>`).join('')}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;drawGal()}};
+function spawn(cat,i,x,y){if(GAL[cat][i][3]){GAL[cat][i][3]();return null}const[,color,f]=GAL[cat][i],geo=f();center(geo);mark();const pos=x===undefined?freeSpot():onPlane(x,y,new V3);const p=mk({geo,color,pos,quat:new Q4,scale:new V3(1,1,1)});if(x===undefined&&parts.length>1){let k=0;while(k++<40&&parts.some(o=>o!==p&&aabb(o).intersectsBox(aabb(p))))p.pos.x+=.3;snapNow(p)}select(p);save();return p}
+function onPlane(x,y,ref){const r=pivot.localToWorld(ref.clone());ray.setFromCamera(ndc(x,y),cam);const t=(r.z-cam.position.z)/ray.ray.direction.z;return pivot.worldToLocal(cam.position.clone().addScaledVector(ray.ray.direction,t))}
+
+/* ================= actiuni comune mana + mouse ================= */
+let cutMode=false,blade=null;
+const scr=v=>{const p=pivot.localToWorld(v.clone()).project(cam);return{x:(p.x+1)/2*W,y:(1-p.y)/2*H}};
+function handles(){if(!sel||worn?.set.includes(sel))return[];const d=dimOf(sel),view=pivot.worldToLocal(cam.position.clone()).sub(sel.m.position);return['x','y','z'].map(a=>{const ax=new V3(+(a==='x'),+(a==='y'),+(a==='z')).applyQuaternion(sel.m.quaternion),sg=a==='y'?1:ax.dot(view)>=0?1:-1,f=scr(sel.m.position.clone().addScaledVector(ax,sg*d[a]/2)),o=scr(sel.m.position.clone().addScaledVector(ax,sg*(d[a]/2+.5))),L=Math.hypot(o.x-f.x,o.y-f.y)||1;return{a,sg,x:f.x+(o.x-f.x)/L*24,y:f.y+(o.y-f.y)/L*24,ux:(o.x-f.x)*2,uy:(o.y-f.y)*2,v:d[a]}})}
+let whirl=null;function begin(kind,x,y,touch){if(whirl){whirl=null;save()}const cr=kind==='index'&&crystalGrab(x,y);if(cr)return cr;pivot.updateMatrixWorld(true);spin.set(0,0);const fat=touch?16:0;
+ if(kind==='index'){if(cutMode){blade={a:{x,y},b:{x,y}};return{t:'tai',move(x,y){blade.b={x,y}},end(ok){const b=blade;blade=null;if(ok)cutLine(b.a,b.b)}}}
+  const h=handles().map(h=>[Math.hypot(h.x-x,h.y-y),h]).sort((a,b)=>a[0]-b[0])[0];
+  if(h&&h[0]<(touch?38:18)&&h[1].ux**2+h[1].uy**2>300){const k=h[1],p=sel,from={size:dimOf(p)[k.a],pos:p.pos.clone()};mark();return{t:{x:'lățime',y:'înălțime',z:'adâncime'}[k.a],part:p,move(nx,ny){const d=((nx-x)*k.ux+(ny-y)*k.uy)/(k.ux**2+k.uy**2);setDim(p,k.a,Math.round((from.size+d)*20)/20,k.sg,from)},end:save}}
+  const p=pick(x,y,fat);if(p){if(worn?.set.includes(p))takeOff();select(p);return grabMove(p,x,y)}
+  let lx=x,ly=y,far=0;return{t:'vedere',move(nx,ny){const a=(nx-lx)/H*4,b=(ny-ly)/H*4;far+=Math.abs(nx-lx)+Math.abs(ny-ly);lx=nx;ly=ny;turn(qT,a,b);spin.set(a,b)},end(){if(far<14)select(null)}}}
+ const p=pick(x,y,fat+(touch?14:0));if(p){if(worn?.set.includes(p))takeOff();select(p)}
+ if(kind==='middle'){if(!p)return begin('index-view',x,y);mark();const set=mates(p),c=set.reduce((s,o)=>s.add(o.pos),new V3).divideScalar(set.length);let lx=x,ly=y,l0=performance.now();const av=new V3;return{t:'rotire',part:p,move(nx,ny,roll=0){const dq=turn(new Q4,(nx-lx)/H*5,(ny-ly)/H*5,roll),pi=pivot.quaternion.clone().invert();dq.premultiply(pi).multiply(pivot.quaternion);lx=nx;ly=ny;for(const o of set){o.pos.sub(c).applyQuaternion(dq).add(c);o.quat.premultiply(dq).normalize()}const n=performance.now(),e=Math.max(4,n-l0);l0=n;av.lerp(new V3(dq.x,dq.y,dq.z).normalize().multiplyScalar(2*Math.acos(Math.min(1,Math.abs(dq.w)))*(dq.w<0?-1:1)/e),.25)},end(){if(av.length()>.0025&&performance.now()-l0<140){whirl={set,c,av};return}if(magnet)for(const o of set.length===1?set:[]){const e=new THREE.Euler().setFromQuaternion(o.quat),r=v=>Math.round(v/(H9/2))*(H9/2),q=eul(r(e.x),r(e.y),r(e.z));if(q.angleTo(o.quat)<.14)o.quat.copy(q)}save()}}}
+ if(kind==='ring'){let ly=y;if(!p){if(parts.length<2)return{t:'zoom',move(nx,ny){zoomBy(Math.exp((ly-ny)/H*4));ly=ny},end(){}};if(!exT&&ex<.01){const b=new THREE.Box3();parts.forEach(o=>b.union(aabb(o)));b.getCenter(exC)}return{t:'desfacere în piese',move(nx,ny){exT=Math.min(3,Math.max(0,exT+(ly-ny)/H*5));ly=ny},end(){if(exT<.12)exT=0}}}mark();const s=stretcher(p);let f=1;return{t:'mărime',part:p,move(nx,ny){f*=Math.exp((ly-ny)/H*3.5);ly=ny;s(f)},end:save}}
+ if(kind==='index-view'){let lx=x,ly=y;return{t:'vedere',move(nx,ny){const a=(nx-lx)/H*4,b=(ny-ly)/H*4;lx=nx;ly=ny;turn(qT,a,b);spin.set(a,b)},end(){}}}}
+function stretcher(p){const set=mates(p).map(o=>({o,s:o.scale.clone(),p:o.pos.clone()})),c=set.reduce((s,k)=>s.add(k.p),new V3).divideScalar(set.length);return f=>{f=Math.min(20,Math.max(.05,f));for(const k of set){k.o.scale.copy(k.s).multiplyScalar(f);k.o.pos.copy(k.p).sub(c).multiplyScalar(f).add(c)}}}
+function grabMove(p,x,y,marked){if(!marked)mark();const set=mates(p),from=set.map(o=>o.pos.clone()),a=onPlane(x,y,p.pos),ref=p.pos.clone();let far=0;return{t:'mutare',part:p,move(nx,ny){far=Math.max(far,Math.hypot(nx-x,ny-y));if(far<6)return;const d=onPlane(nx,ny,ref).sub(a).divideScalar(1+ex);set.forEach((o,i)=>o.pos.copy(from[i]).add(d));if(ex>.05)return;const s=snapDelta(set);set.forEach(o=>o.pos.add(s))},end(){if(far<6&&!marked)undo.pop();else save()}}}
+
+/* ================= butoane ================= */
+const show=id=>{for(const k of['gal','more','ai'])$(k).hidden=k!==id||!$(k).hidden;if(!$('gal').hidden)drawGal();paint()};
+const modes=['full','corner','off'],cyc=(k,l)=>{const b=document.body;b.dataset[k]=l[(l.indexOf(b.dataset[k])+1)%l.length];paint()};let dimv=0;
+const timer=()=>{if(end){end=0;tl='';toast('Timer oprit',1200)}else{end=Date.now()+tmin*6e4;tl=''}tick()};
+const WID={clock:'Ceas',wx:'Vreme',tiles:'Butoane mari'},hid=new Set((()=>{try{return JSON.parse(localStorage.getItem('jarvis-ascuns'))||[]}catch{return[]}})());
+function widgets(){const c=document.body.classList;for(const k in WID)c.toggle('no-'+k,hid.has(k));const no=hid.has('panel');c.toggle('nopanel',no);$('edge').textContent=no===(document.body.dataset.side==='left')?'›':'‹';$('edge').setAttribute('aria-label',no?'Arată panoul':'Ascunde panoul');rt=-1e9}
+function widget(k){const o=off();hid.has(k)?hid.delete(k):hid.add(k);try{localStorage.setItem('jarvis-ascuns',JSON.stringify([...hid]))}catch{}widgets();const n=off();panT.x+=n[0]-o[0];panT.y+=n[1]-o[1]}
+const act={style:()=>{holo=!holo;try{localStorage.setItem('jarvis-stil',holo?'holo':'solid')}catch{}style()},sound:()=>{sound=!sound},sync:()=>{syncOn=!syncOn;try{localStorage.setItem('jarvis-sync',syncOn?'1':'0')}catch{}if(!syncOn){synced=false;document.body.classList.remove('synced')}},arm:()=>armToggle(),forge:()=>{if(!armOn)return suitToggle();if(!suitOn)suitToggle();const l=pool.filter(k=>k.h);if(!l.length)return toast('Bagă întâi mâna în mănușă');l.forEach(forge)},panel:()=>widget('panel'),wclock:()=>widget('clock'),wwx:()=>widget('wx'),wtiles:()=>widget('tiles'),suit:()=>suitToggle(),wear:()=>wearToggle(),gal:()=>show('gal'),cut:()=>{cutMode=!cutMode;if(cutMode)toast('Trage o linie peste obiect')},dup,del,undo:doUndo,out:()=>zoomBy(1/1.3),in:()=>zoomBy(1.3),fit,ai:()=>{show('ai');if(!$('ai').hidden)$('ask').focus()},more:()=>show('more'),
+ join,split,magnet:()=>{magnet=!magnet;toast(magnet?'Piesele se lipesc':'Piesele se mișcă liber',1500)},me:()=>cyc('me',modes),glass,timer,side:()=>{cyc('side',['right','left']);widgets();fit()},dim:()=>{dimv=(dimv+1)%3;$('v').style.setProperty('--dim',[1,.6,.3][dimv])},t5:()=>{tmin=tmin>=60?5:tmin+5;if(!end)tick();toast('Timer de '+tmin+' minute',1200)},
+ open:real=>real?$('file').click():toast('Pentru fișiere trebuie click cu mouse-ul'),stl:exportSTL,clear:()=>{if(!parts.length)return;mark();[...parts].forEach(rm);save();toast('Scenă golită. Poți anula.')},help:()=>{$('help').hidden=!$('help').hidden},fps:()=>$('stat').hidden=!$('stat').hidden,cfg:()=>$('setup').hidden=false};
+const mkb=l=>l.map(([a,t])=>`<button data-a="${a}">${t}</button>`).join('');
+const I={cut:['Taie','<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.500L20 18M8.500 16.500L20 6"/>'],dup:['Duplică','<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'],glass:['Transparent','<path d="M12 3c4 4.500 6 7.500 6 10.500a6 6 0 01-12 0C6 10.500 8 7.500 12 3z"/><path d="M12 7v12"/>'],del:['Șterge','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],undo:['Înapoi','<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>'],out:['Micșorează','<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>'],in:['Mărește','<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/>'],fit:['Centrează','<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2"/>'],more:['Mai mult','<path d="M4 7h16M4 12h16M4 17h16"/>']};
+$('dock').innerHTML=Object.entries(I).map(([a,[t,p]])=>`<button data-a="${a}" aria-label="${t}" title="${t}"><svg class="i" viewBox="0 0 24 24">${p}</svg></button>`).join('');
+$('moreb').innerHTML=mkb([['sync','Imagine lipită de mână'],['arm','Mănuși Iron Man: pornit/oprit'],['suit','Cheamă mănușile'],['forge','Metal / hologramă'],['style','Stil hologramă'],['sound','Sunete'],['wear','Pune obiectul pe mână'],['wclock','Ceas'],['wwx','Vreme'],['wtiles','Butoane mari'],['panel','Tot panoul'],['join','Unește piesele'],['split','Desparte'],['magnet','Magnet'],['t5','Timer +5 min'],['dim','Luminozitate fundal'],['me','Imaginea mea'],['side','Mută panoul'],['open','Deschide fișier'],['stl','Salvează STL'],['clear','Golește scena'],['fps','Viteză'],['cfg','Setări'],['learn','Antrenează mâna'],['unlearn','Uită antrenamentul'],['bball','Joc de baschet'],['table','Masa mea'],['ear','Ascultă mereu: „JARVIS, …”'],['whatis','Ce e asta? (recunoaște obiectul)'],['scan','Scanează obiectul'],['boom','Distruge obiectul ales'],['holo','Hologramă pe palmă']]);
+const lit={sync:()=>syncOn,arm:()=>armOn,style:()=>holo,sound:()=>sound,suit:()=>suitOn,wear:()=>!!worn,wclock:()=>!hid.has('clock'),wwx:()=>!hid.has('wx'),wtiles:()=>!hid.has('tiles'),panel:()=>!hid.has('panel'),gal:()=>!$('gal').hidden,cut:()=>cutMode,ai:()=>!$('ai').hidden,more:()=>!$('more').hidden,help:()=>!$('help').hidden,magnet:()=>magnet,fps:()=>!$('stat').hidden};
+function paint(){rt=-1e9;for(const b of document.querySelectorAll('[data-a]'))b.classList.toggle('on',!!lit[b.dataset.a]?.())}
+for(const d of['dock','moreb','tiles'])$(d).onclick=e=>{const b=e.target.closest('button');if(b){act[b.dataset.a](e.isTrusted);paint()}};$('edge').onclick=()=>{act.panel();paint()};
+let suitOn=false,worn=null,sound=true,armOn=true,syncOn=true;try{syncOn=localStorage.getItem('jarvis-sync')!=='0'}catch{}try{armOn=localStorage.getItem('jarvis-armura')!=='0'}catch{}widgets();paint();
+
+/* ================= mouse si tastatura ================= */
+const sc=$('scene');let mg=null,cardDrag=false,mouse={x:0,y:0};
+sc.onpointerdown=e=>{document.activeElement?.blur();sc.setPointerCapture(e.pointerId);if(!crystalNear(e)&&heroDown(e))return;mg=begin(e.button===2||e.altKey?'middle':e.shiftKey?'ring':'index',e.clientX,e.clientY)};
+sc.onpointermove=e=>{mouseT=performance.now();mouse={x:e.clientX,y:e.clientY};mtrail.push({x:e.clientX,y:e.clientY,t:mouseT});while(mtrail.length>2&&mouseT-mtrail[0].t>90)mtrail.shift();if(mg)mg.move(e.clientX,e.clientY);else hover=pick(e.clientX,e.clientY)};sc.onpointerup=e=>{const a=mg;mg=null;a?.end(true);if(a?.t==='mutare'&&parts.includes(a.part)){if(inBin(e.clientX,e.clientY))dunk(a.part,binAt());else{const q=mtrail[0],z=mtrail.at(-1),dt=(z?.t||0)-(q?.t||0),v=q&&z&&dt>8&&performance.now()-z.t<90?{x:(z.x-q.x)/dt,y:(z.y-q.y)/dt}:{x:0,y:0};if(Math.hypot(v.x,v.y)*1000/H>THROW&&ex<.05&&!hoop.busy)throwPart(a.part,{x:e.clientX,y:e.clientY},v);else if(TABLE.y!==null)dropToTable(a.part)}}mtrail.length=0};sc.onpointercancel=()=>{mg?.end(false);mg=null};sc.oncontextmenu=e=>e.preventDefault();
+sc.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0012)))},{passive:false});
+$('cards').onpointerdown=e=>{const b=e.target.closest('button');if(!b||e.button)return;e.preventDefault();if(GAL[tab][+b.dataset.i][3]){GAL[tab][+b.dataset.i][3]();return}const i=+b.dataset.i,cat=tab,x0=e.clientX,y0=e.clientY;let k=null;const mv=v=>{if(!k&&Math.hypot(v.clientX-x0,v.clientY-y0)>12){const p=spawn(cat,i,v.clientX,v.clientY);k=grabMove(p,v.clientX,v.clientY,true)}k?.move(v.clientX,v.clientY)},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(k)k.end();else spawn(cat,i)};addEventListener('pointermove',mv);addEventListener('pointerup',up)};
+$('cards').onclick=e=>{const b=e.target.closest('button');if(b&&e.detail===0&&e.isTrusted)spawn(tab,+b.dataset.i)};
+addEventListener('keydown',e=>{if(e.target.matches('input,select')||!$('setup').hidden)return;const k=e.key.toLowerCase(),m=e.metaKey||e.ctrlKey;if(m&&k==='z'){e.preventDefault();doUndo()}else if(m&&k==='d'){e.preventDefault();dup()}else if(k==='delete'||k==='backspace')del();else if(k==='+'||k==='=')zoomBy(1.2);else if(k==='-')zoomBy(1/1.2);else if(k==='c'&&!m){act.cut();paint()}else if(k==='h'&&!m){act.panel();paint()}else if(k==='m'&&!m){act.suit();paint()}});
+
+/* ================= fisiere ================= */
+let occt;function addObject(o,scale,zup){o.updateMatrixWorld(true);let l=[];o.traverse(k=>{if(!k.isMesh)return;const geo=k.geometry.clone().applyMatrix4(k.matrixWorld);if(zup)geo.rotateX(-H9);geo.scale(scale,scale,scale);for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal')geo.deleteAttribute(a);if(!geo.attributes.normal)geo.computeVertexNormals();l.push({geo,color:[k.material].flat()[0]?.color?.getHex()??0xcfd4d6})});
+ if(!l.length)throw Error('nu conține niciun obiect');if(l.length>60)l=[{geo:merge(l.map(k=>k.geo)),color:l[0].color}];const all=new THREE.Box3();l.forEach(k=>{k.geo.computeBoundingBox();all.union(k.geo.boundingBox)});const c=all.getCenter(new V3());mark();const grp=l.length>1?Date.now():0;let p;for(const k of l){const pos=center(k.geo).sub(c);p=mk({geo:k.geo,color:k.color,group:grp,pos,quat:new Q4,scale:new V3(1,1,1)})}select(p);fit();save()}
+async function openFile(f){const x=f.name.split('.').pop().toLowerCase();toast('Se încarcă '+f.name,60000);try{const b=await f.arrayBuffer();
+ if(x==='stl')addObject(new THREE.Mesh(new STLLoader().parse(b),material(0xcfd4d6)),.01,true);else if(x==='obj')addObject(new OBJLoader().parse(new TextDecoder().decode(b)),.01,false);else if(x==='glb')addObject((await new GLTFLoader().parseAsync(b,'')).scene,10,false);
+ else if(x==='step'||x==='stp'){const base='https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';if(!occt){await new Promise((y,n)=>{const s=document.createElement('script');s.src=base+'occt-import-js.js';s.onload=y;s.onerror=()=>n(Error('fără internet'));document.head.append(s)});occt=await occtimportjs({locateFile:p=>base+p})}
+  const r=occt.ReadStepFile(new Uint8Array(b),null);if(!r.success||!r.meshes.length)throw Error('fișier STEP nevalid');const o=new THREE.Group;for(const m of r.meshes){const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(m.attributes.position.array,3));e.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.index.array),1));if(m.attributes.normal)e.setAttribute('normal',new THREE.Float32BufferAttribute(m.attributes.normal.array,3));o.add(new THREE.Mesh(e,material(m.color?new THREE.Color(...m.color):0xcfd4d6)))}addObject(o,.01,true)}
+ else throw Error('folosește STL, OBJ, GLB sau STEP');toast('Gata: '+f.name)}catch(e){toast('Nu am putut deschide: '+e.message,8000)}}
+$('file').onchange=async e=>{for(const f of e.target.files)await openFile(f);e.target.value=''};addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransfer.files)await openFile(f)});
+function exportSTL(){if(!parts.length)return toast('Scena este goală');const o=new THREE.Group;o.rotation.x=H9;o.scale.setScalar(100);for(const p of parts){const m=new THREE.Mesh(p.geo);m.position.copy(p.pos);m.quaternion.copy(p.quat);m.scale.copy(p.scale);o.add(m)}o.updateMatrixWorld(true);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new STLExporter().parse(o,{binary:true})]));a.download='constructie.stl';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('Salvat în Descărcări, în milimetri')}
+/* pastreaza constructia intre deschideri */
+let saveT;function save(){readDims();clearTimeout(saveT);saveT=setTimeout(()=>{try{const gs=[],ix=new Map;const ps=parts.map(p=>{if(!ix.has(p.geo)){const e=p.geo.index?p.geo.toNonIndexed():p.geo;ix.set(p.geo,gs.length);gs.push([e.attributes.position.array,e.attributes.normal.array].map(a=>Array.from(a,v=>+v.toFixed(4))))}return[ix.get(p.geo),p.color,p.group,p.pos.toArray(),p.quat.toArray(),p.scale.toArray(),p.alpha,p.solid?1:0]});localStorage.setItem('jarvis-scena',JSON.stringify({gs,ps}))}catch{}},700)}
+function load(){try{const d=JSON.parse(localStorage.getItem('jarvis-scena'));if(!d?.ps?.length)return false;const gs=d.gs.map(([p,n])=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(p,3));e.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));return e});for(const[i,color,group,a,b,c,alpha=1,solid]of d.ps)mk({geo:gs[i],color,group,alpha,solid:!!solid,pos:new V3(...a),quat:new Q4(...b),scale:new V3(...c)});return true}catch{return false}}
+
+/* ================= urmarirea mainilor ================= */
+let worker,busy=false,stream,trackN=0,ms=0,lastRes=0,runId=0;const vid=$('v');
+const VER='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/',MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const workerCode=`
+let hl,last=0,jvF,jvP;const MPV=self.module.exports;
+async function make(o,d){return MPV.HandLandmarker.createFromOptions(o,{baseOptions:{modelAssetPath:${JSON.stringify(MODEL)},delegate:d},runningMode:'VIDEO',numHands:self.NH||2,minHandDetectionConfidence:.65,minHandPresenceConfidence:.65,minTrackingConfidence:.6})}
+onmessage=async e=>{if(e.data&&e.data.nh){self.NH=e.data.nh;if(hl)try{await hl.setOptions({numHands:e.data.nh})}catch(x){}return}if(e.data==='init'){try{const f=jvF=await MPV.FilesetResolver.forVisionTasks(${JSON.stringify(VER+'wasm')});let d='GPU';try{hl=await make(f,'GPU')}catch(x){d='CPU';hl=await make(f,'CPU')}postMessage({ready:d})}catch(x){postMessage({err:String(x&&x.message||x)})}return}
+if(e.data==='pose'){const mkp=d=>MPV.PoseLandmarker.createFromOptions(jvF,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:1});try{try{jvP=await mkp('GPU')}catch(x){jvP=await mkp('CPU')}postMessage({poseReady:1})}catch(x){postMessage({poseErr:String(x&&x.message||x)})}return}
+const{b,p:wp}=e.data;try{const t0=performance.now();last=Math.max(last+1,t0);const r=hl.detectForVideo(b,last);postMessage({h:r.landmarks,w:r.worldLandmarks,c:(r.handedness||r.handednesses||[]).map(q=>q[0]),body:wp&&jvP?(jvP.detectForVideo(b,last).landmarks[0]||null):undefined,ms:performance.now()-t0})}catch(x){postMessage({err:String(x)})}b.close()};`;
+async function startTracking(){
+ const src=await fetch(VER+'vision_bundle.cjs').then(r=>{if(!r.ok)throw 0;return r.text()}).catch(()=>{throw Error('Nu am putut descărca detecția mâinii. Verifică internetul sau dezactivează blocatorul de reclame.')});
+ const w=new Worker(URL.createObjectURL(new Blob(['self.exports={};self.module={exports:self.exports};\n',src,'\n',workerCode],{type:'text/javascript'})));
+ try{await limit(new Promise((y,n)=>{w.onmessage=e=>e.data.ready?y():n(Error('detecția mâinii: '+e.data.err));w.onerror=e=>n(Error('detecția mâinii: '+(e.message||'nu pornește')));w.postMessage({nh:NHN()});w.postMessage('init')}),60000,'Detecția mâinii nu s-a încărcat într-un minut. Verifică internetul și încearcă din nou.')}catch(x){w.terminate();throw x}
+ w.onmessage=e=>{if(e.data.poseReady)return toast('Corpul e urmărit',1500);if(e.data.poseErr){console.warn(e.data.poseErr);return toast('Nu am putut încărca urmărirea corpului',5000)}frameDone();busy=false;if(e.data.body)onBody(e.data.body);if(fresh&&vid.videoWidth)sendFrame();if(e.data.err){console.warn(e.data.err);return}trackN++;ms=ms*.9+e.data.ms*.1;onHands(e.data.h,e.data.w,e.data.c)};worker=w}
+const limit=(p,t,m)=>{let k;return Promise.race([p,new Promise((_,n)=>k=setTimeout(()=>n(Error(m)),t))]).finally(()=>clearTimeout(k))};
+async function openCam(id){stream?.getTracks().forEach(t=>t.stop());stream=null;let late=false;const q=navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{exact:id}}:{}),width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false}).then(x=>{if(late)x.getTracks().forEach(t=>t.stop());return x});
+ try{stream=await limit(q,id?12000:45000,id?'Camera aleasă nu răspunde.':'Nu am primit acces la cameră. Apasă „Permite” când întreabă browserul.')}catch(x){late=true;throw x}
+ /* 60 de cadre daca le poate camera */const tr=stream.getVideoTracks()[0];try{if((tr.getSettings().frameRate||0)<50&&(tr.getCapabilities?.().frameRate?.max||0)>=50)await tr.applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{min:50,ideal:60}})}catch{}
+ vid.srcObject=stream;await limit(vid.play(),10000,'Camera s-a deschis, dar nu trimite imagine.')}
+const isPhone=d=>/iphone|camo|iriun|droidcam/i.test(d.label)&&!/desk view/i.test(d.label),nowId=()=>stream?.getVideoTracks()[0]?.getSettings().deviceId;
+const cams=async()=>(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+async function listCams(){const all=await cams(),now=nowId();$('cam').replaceChildren(...all.map(d=>new Option(d.label||'Cameră',d.deviceId,false,d.deviceId===now)));return all}
+navigator.mediaDevices?.addEventListener('devicechange',async()=>{if(!stream)return;const p=(await listCams()).find(isPhone);if(p&&p.deviceId!==nowId())toast('Am găsit iPhone-ul. Alege-l din Setări.',7000)});
+let poseN=false,frameT=0,pendT=0,fresh=false,iv=40,lastMsg=0,synced=false;
+const pend=document.createElement('canvas'),pctx=pend.getContext('2d');
+function sendFrame(){busy=true;fresh=false;if(pend.width!==vid.videoWidth||pend.height!==vid.videoHeight){pend.width=vid.videoWidth;pend.height=vid.videoHeight}pctx.drawImage(vid,0,0);pendT=performance.now();createImageBitmap(pend,{resizeWidth:DW(),resizeHeight:Math.round(DW()*pend.height/pend.width)}).then(b=>worker.postMessage({b,p:needBody()&&(ms<26||(poseN=!poseN))},[b])).catch(()=>busy=false)}
+function pump(id){if(id!==runId)return;vid.requestVideoFrameCallback(()=>pump(id));fresh=true;if(!busy&&worker&&vid.videoWidth)sendFrame()}
+function frameDone(){const n=performance.now();if(lastMsg)iv+=(Math.min(300,n-lastMsg)-iv)*.08;lastMsg=n;frameT=pendT;const ok=syncOn&&document.body.dataset.me==='full'&&iv<(synced?64:46);if(ok!==synced){synced=ok;document.body.classList.toggle('synced',ok)}if(ok){const c=$('vc');if(c.width!==pend.width||c.height!==pend.height){c.width=pend.width;c.height=pend.height}c.getContext('2d').drawImage(pend,0,0)}}
+const why=x=>({NotAllowedError:/system/i.test(x.message)?'macOS blochează camera pentru browser.\nConfigurări sistem > Intimitate și securitate > Cameră > activează browserul, apoi închide-l cu Cmd + Q și redeschide-l.':'Accesul la cameră este blocat.\nApasă iconița din stânga adresei și permite Camera, apoi reîncarcă pagina. Verifică și în Configurări sistem > Intimitate și securitate > Cameră.',
+ NotFoundError:'Nu am găsit nicio cameră.',NotReadableError:'Camera este folosită de altă aplicație. Închide FaceTime, Zoom sau Photo Booth și încearcă din nou.',OverconstrainedError:'Camera aleasă nu mai este conectată. Alege alta.'}[x.name]||x.message||String(x));
+$('sf').onsubmit=async e=>{e.preventDefault();const step=t=>$('go').textContent=t;$('err').textContent='';$('go').disabled=true;step('Aștept camera… apasă „Permite”');try{
+ if(self!==top||!navigator.mediaDevices?.getUserMedia)throw Error('Aici nu există acces la cameră.\nSalvează jarvis.html pe Mac și deschide-l în Opera GX sau Chrome, nu în previzualizare.');
+ const want=$('cam').value;await openCam(want);if(!want){const p=(await cams()).find(isPhone);if(p&&p.deviceId!==nowId()){step('Trec pe iPhone…');await openCam(p.deviceId).catch(()=>openCam(''))}}
+ await listCams();step('Se încarcă detecția mâinii…');if(!worker)await startTracking();busy=false;pump(++runId);$('setup').hidden=true;toast('Prinde cubul între index și degetul mare',6000)}
+ catch(x){console.error(x);$('err').textContent=why(x)+(x.name&&x.name!=='Error'?`\n(${x.name})`:'')}$('go').disabled=false;step('Pornește camera')};
+$('nocam').onclick=()=>$('setup').hidden=true;
+
+/* ================= gesturi ================= */
+class Euro{constructor(){this.x=null;this.d=0}f(x,dt){if(this.x===null)return this.x=x;const a=c=>{const r=2*Math.PI*c*dt;return r/(r+1)};const d=(x-this.x)/dt;this.d+=a(5)*(d-this.d);return this.x+=a(1.5+Math.abs(this.d)*.035)*(x-this.x)}}
+const D=(a,b,k)=>Math.hypot((a.x-b.x)*k,a.y-b.y);
+function P(l){const vw=vid.videoWidth||640,vh=vid.videoHeight||480;if(document.body.dataset.me==='full'){const s=Math.max(W/vw,H/vh);return{x:W/2+(.5-l.x)*vw*s,y:H/2+(l.y-.5)*vh*s}}const e=.16;return{x:(1-l.x-e)/(1-2*e)*W,y:(l.y-e)/(1-2*e)*H}}
+const TIP={index:8,middle:12,ring:16,pinky:20},NAME={index:'index',middle:'mijlociu',ring:'inelar',pinky:'mic'};let hands=[],two=null;
+/* distante 3D: doua degete care doar se suprapun in imagine nu mai conteaza ca apasare */
+const D3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function pose(l,w,k,pinch){if(pinch)return null;const m=ML.cls(w);if(m){if(m.conf<.55||!ML.POSE.has(m.label))return null;if(m.label==='fist'||m.label==='three'){const s=D(l[0],l[9],k);if(!(l[0].y>l[9].y+s*.4))return null}return m.label}return pose0(l,w,k,pinch)}
+function pose0(l,w,k,pinch){if(pinch)return null;const r=f=>D3(w[f],w[0])/D3(w[f-2],w[0]),up=f=>r(f)>1.12,dn=f=>r(f)<1.02,[a,b,c,d]=[8,12,16,20].map(up),s=D(l[0],l[9],k),raised=l[0].y>l[9].y+s*.4;
+ if(a&&b&&dn(16)&&dn(20)&&D(l[8],l[12],k)>s*.22)return'peace';if(a&&b&&c&&dn(20)&&raised)return'three';if([8,12,16,20].every(dn))return l[4].y<l[5].y-s*.35&&l[4].y<l[3].y?'thumb':raised?'fist':null;if(a&&b&&c&&d)return'open';return null}
+const holds={three:['galerie',()=>act.gal()],thumb:['duplicare',()=>act.dup()],fist:['centrare',()=>act.fit()]};
+const donned=h=>suitOn&&pool?.find(k=>k.h===h),holdOf=h=>GAME.on||worn?.h===h||toolOf(h)?null:!holo2&&h.pose==='open'&&!gear.length&&!donned(h)&&zen.h!==h&&h.d&&handFrame(h).n.z>.55?['hologramă',()=>palmHolo(h)]:donned(h)?(h.pose==='fist'?['metal / hologramă',()=>forge(donned(h))]:h.pose==='three'?holds.three:null):suitOn&&h.pose!=='three'?null:holds[h.pose];
+function drive(h,k){if(h.off)return;const m=h.pin2==='index';h.act.move(m?k.x:h.x0+k.kx-h.kx0,m?k.y:h.y0+k.ky-h.ky0,h.dr||0);h.dr=0}
+const binAt=()=>({x:document.body.dataset.side==='left'?W-96:96,y:H-104}),inBin=(x,y)=>Math.hypot(x-binAt().x,y-binAt().y)<78;
+function letGo(h,ok=true,byHand=false){if(h.act){const a=h.act;h.act=null;a.end(ok);if(byHand&&a.t==='mutare'&&a.part&&parts.includes(a.part)){if(inBin(h.x,h.y))return dunk(a.part,binAt());const sp=Math.hypot(h.v.x,h.v.y)*1000/H;if(sp>THROW&&ex<.05&&!hoop.busy)return throwPart(a.part,h,h.v);if(TABLE.y!==null){const pp=a.part;later(sp>.45?480:0,()=>dropToTable(pp))}if(sp>.45&&ex<.05){const p=a.part,o=pivot.worldToLocal(onZ(W/2,H/2,0)),d=pivot.worldToLocal(onZ(W/2+h.v.x*16,H/2+h.v.y*16,0)).sub(o).divideScalar(16);let e0=0;task(420,k=>{const e=(1-(1-k)**3)*140;if(!hands.some(q=>q.act?.part===p)&&parts.includes(p))shift(p,d.clone().multiplyScalar(e-e0));e0=e},save)}}}}
+/* aruncat din ecran, ca in film. Starea de dinainte de prindere e deja in undo */
+const flying=[];function toss(p,v,bin){tone(500,90,.35,'triangle',.12);const u=1000/pxPerUnit()*pivot.scale.x;for(const o of mates(p)){const m=new THREE.Mesh(o.geo,material(o.color,.99));snapNow(o);o.m.matrixWorld.decompose(m.position,m.quaternion,m.scale);scene.add(m);flying.push({m,v:new V3(v.x*u,-v.y*u,0),t:0,bin});rm(o)}save();toast('Aruncat. „Înapoi” îl aduce la loc.',2500)}
+/* intre doua imagini de la camera, pozitia mainii este anticipata la fiecare cadru al monitorului */
+/* imagine sincronizata: mana si obiectele vin din acelasi cadru. Altfel, anticipam miscarea pana la momentul afisarii */
+function glide(dt){const now=performance.now(),a=synced?1:1-Math.exp(-dt*75);for(const h of hands){if(!h.s)continue;const sp=Math.hypot(h.v.kx,h.v.ky)*1000/H,age=synced?0:Math.min(85,Math.max(0,now-(h.ft||h.t)))*.85*Math.min(1,sp/.12);for(const q of['x','y','kx','ky'])h.s[q]+=(h[q]+h.v[q]*age-h.s[q])*a;for(let i=0;i<21;i++){const d=h.d[i];d.x+=(h.l[i].x+h.lv[i].x*age-d.x)*a;d.y+=(h.l[i].y+h.lv[i].y*age-d.y)*a;d.z+=((h.l[i].z||0)-d.z)*(1-Math.exp(-dt*18))}if(h.act&&h.pin)drive(h,h.s)}}
+function onHands(list,world=[],cats=[]){if(ML.on)return learnFeed(list,world);return onHands0(list,world,cats)}
+function onHands0(list,world=[],cats=[]){const t=performance.now(),dt=Math.min(.1,Math.max(.008,(t-lastRes)/1000));lastRes=t;const k=(vid.videoWidth/vid.videoHeight)||4/3,free=hands.slice(),next=[],sens=+$('sens').value||1;
+ let seen=list.map((l,i)=>({l,w:world[i]||l.map(q=>({x:q.x*k,y:q.y,z:(q.z||0)*k})),c:cats[i],s:Math.max(D(l[0],l[9],k),D(l[5],l[17],k)*1.35)||.1})).filter(q=>q.s>.07);
+ /* aceeasi mana vazuta de doua ori */if(seen.length>1&&D(seen[0].l[9],seen[1].l[9],k)<seen[0].s*.35&&D(seen[0].l[0],seen[1].l[0],k)<seen[0].s*.35)seen=[(seen[1].c?.score||0)>(seen[0].c?.score||0)?seen[1]:seen[0]];
+ /* perechile cele mai apropiate intai, ca mainile sa nu se schimbe intre ele */const pairs=[];seen.forEach(q=>free.forEach(h=>{const g=Math.min(120,t-h.t),d=Math.hypot(h.l[9].x+h.lv[9].x*g-q.l[9].x,h.l[9].y+h.lv[9].y*g-q.l[9].y);if(d<.3)pairs.push([d,q,h])}));pairs.sort((a,b)=>a[0]-b[0]);for(const[,q,h]of pairs)if(!q.h&&free.includes(h)){q.h=h;free.splice(free.indexOf(h),1)}
+ for(const{l,w,c:cat,s,h:old}of seen){
+  const h=old||{f:[0,1,2,3].map(()=>new Euro),pin:null,cand:null,act:null,pose:null,pt:0,born:t,side:0,cool:0};if(cat){const v=cat.categoryName==='Left'?1:-1;h.side=h.side?h.side+.12*(v-h.side):v}h.fl??=l.map(()=>[new Euro,new Euro]);h.l=l.map((q,i)=>({x:h.fl[i][0].f(q.x*1100,dt)/1100,y:h.fl[i][1].f(q.y*750,dt)/750,z:q.z}));h.ft=frameT&&t-frameT<250?frameT:t;const a=P(l[4]),b=P(l[8]),c=P(l[9]);h.x=h.f[0].f((a.x+b.x)/2,dt);h.y=h.f[1].f((a.y+b.y)/2,dt);h.kx=h.f[2].f(c.x,dt);h.ky=h.f[3].f(c.y,dt);
+  const m9=.55;if(h.pv&&t-h.t<140){for(const q of['x','y','kx','ky'])h.v[q]+=m9*((h[q]-h.pv[q])/(t-h.t)-h.v[q]);for(let i=0;i<21;i++){h.lv[i].x+=m9*((h.l[i].x-h.pl[i].x)/(t-h.t)-h.lv[i].x);h.lv[i].y+=m9*((h.l[i].y-h.pl[i].y)/(t-h.t)-h.lv[i].y)}}else{h.v={x:0,y:0,kx:0,ky:0};h.lv=l.map(()=>({x:0,y:0}));h.s={x:h.x,y:h.y,kx:h.kx,ky:h.ky};h.d=l.map(q=>({x:q.x,y:q.y,z:q.z||0}))}
+  h.pv={x:h.x,y:h.y,kx:h.kx,ky:h.ky};h.pl=h.l;h.t=t;
+  const roll=Math.atan2(l[17].y-l[5].y,(l[5].x-l[17].x)*k);let dr=h.roll===undefined?0:roll-h.roll;if(dr>3.14)dr-=6.283;if(dr<-3.14)dr+=6.283;h.roll=roll;
+  const s3=D3(w[0],w[9])||.1,ds=Object.entries(TIP).map(([n,i])=>({n,i,d:D(l[4],l[i],k)/s,z:D3(w[4],w[i])/s3})),spd=Math.hypot(h.v.kx,h.v.ky)*1000/H;let started=null;h.dbg=ds;h.w=w;const ml=ML.cls(w);h.ml=ml;const mpin=ml&&ml.label.startsWith('p:')&&ml.conf>=.6?ml.label.slice(2):null;
+  if(h.pin){const q=ds.find(q=>q.n===h.pin);if(ml?((mpin!==h.pin&&q.d>.18)||q.d>.6*sens):(q.d>.38*sens||q.z>.85)){h.off??=t;if(t-h.off>45||t>h.off&&q.d>.6*sens){if(h.snap){h.snap=false;h.sr=t}h.pin=null;h.cand=null;h.off=null;h.cool=t+140;letGo(h,true,true)}}else h.off=null}
+  else{const o=ds.slice().sort((a,b)=>a.d-b.d),ix=ds[0];let q=o[0];
+   /* index si mijlociu lipite impreuna inseamna index; la celelalte degete cerem diferenta clara */if(ix.d<q.d+.05)q=ix;else if(o[1].d-q.d<.05)q=null;
+   if(ml)q=mpin?ds.find(e=>e.n===mpin):null;const inside=q&&[4,q.i].every(i=>l[i].x>.01&&l[i].x<.99&&l[i].y>.01&&l[i].y<.99),isI=q?.n==='index';
+   if(q&&inside&&(ml?q.d<.5*sens:q.d<(isI?.25:.22)*sens&&q.z<.6*sens)&&D3(w[q.i],w[0])>D3(w[q.i-3],w[0])*1.05&&(isI||D3(w[8],w[0])>D3(w[5],w[0])*1.1)&&spd<(isI?2.5:1)&&t-h.born>200&&t>h.cool&&!blade?.h){if(h.cand!==q.n){h.cand=q.n;h.ct=t}else if(t-h.ct>=(isI?45:110)){h.pin=q.n;started=q.n;h.used=false;h.off=null}}else h.cand=null}
+  if(started)start(h,started);else if(h.act)h.dr=(h.dr||0)+dr
+  if(h.pin==='pinky'&&!h.used&&t-h.pk>600){h.used=true;toolOf(h)?dropTool(toolOf(h)):h.tgt||worn?.h===h?wearToggle(h,h.tgt):armOn&&suitToggle();paint()}
+  const p=pose(l,w,k,h.pin||h.cand);if(spd>.35&&h.pose!=='peace')h.pt=t;if(p!==h.pose){if(!(h.pose==='peace'&&blade?.h===h&&t-h.seen<130)){if(h.pose==='peace')endBlade(h);h.pose=p;h.pt=t;h.done=false}}else h.seen=t;
+  if(h.pose==='peace'&&p==='peace'){const m=P({x:(l[8].x+l[12].x)/2,y:(l[8].y+l[12].y)/2});if(!blade&&t-h.pt>350&&t-h.born>400)blade={h,a:m,b:m,log:[]};if(blade?.h===h){blade.log.push([t,m]);blade.b=m}}
+  else if(holdOf(h)&&!h.done&&t-h.pt>(donned(h)?650:1000)&&t>h.cool+400&&!hands.some(o=>o!==h&&o.act)){h.done=true;holdOf(h)[1]();paint()}
+  h.over=h.pin?null:btn(h.x,h.y);next.push(h)}
+ for(const h of free){if(t-(h.gone??=t)<220&&next.length<NHN())next.push(h);else{endBlade(h);letGo(h)}}for(const h of next)if(!free.includes(h))h.gone=undefined;
+ hands=next;const pin=hands.filter(h=>h.pin==='index'&&!h.used);
+ if(pin.length===2){const[a,b]=pin,d=Math.max(30,Math.hypot(a.x-b.x,a.y-b.y)),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;if(!two){const p=a.act?.part||b.act?.part;letGo(a);letGo(b);two={d,cx,cy,l:d};if(p){mark();two.s=stretcher(p)}spin.set(0,0)}else{if(two.s)two.s(d/two.d);else{zoomBy(Math.min(1.25,Math.max(.8,d/two.l)));const u=2*Math.tan(cam.fov*Math.PI/360)*cam.position.z/H;panT.x+=(cx-two.cx)*u;panT.y-=(cy-two.cy)*u}two.l=d;two.cx=cx;two.cy=cy}}
+ else if(two){if(two.s)save();two=null;pin.forEach(h=>h.used=true)}
+ const f=hands[0];hover=f&&!f.pin&&!f.over&&parts.length<150&&(sel?.tris||0)<6e4?pick(f.x,f.y,16):hands.some(h=>h.act?.part)?hands.find(h=>h.act?.part).act.part:null}
+function endBlade(h){if(blade?.h!==h)return;const b=blade,t=performance.now();blade=null;const e=b.log.filter(q=>q[0]<t-110).pop();if(e&&Math.hypot(e[1].x-b.a.x,e[1].y-b.a.y)>50)cutLine(b.a,e[1])}
+function start(h,n){h.pin2=n;h.dr=0;h.x0=h.x;h.y0=h.y;h.kx0=h.kx;h.ky0=h.ky;h.s={x:h.x,y:h.y,kx:h.kx,ky:h.ky};h.v={x:0,y:0,kx:0,ky:0};
+ if(n==='pinky'){h.pk=performance.now();h.tgt=worn?.h===h?null:pick(h.x,h.y,16);return}if(n==='index'){const b=btn(h.x,h.y);if(b){h.used=true;if(b.dataset.i!==undefined&&GAL[tab][+b.dataset.i][3]){GAL[tab][+b.dataset.i][3](toolOf(h)||zen.h!==h?h:undefined)}else if(b.dataset.i!==undefined){const p=spawn(tab,+b.dataset.i,h.x,h.y);h.act=grabMove(p,h.x,h.y,true)}else b.click();return}}
+ if(worn?.h===h){h.used=true;return}if(heroStart(h,n))return;
+ h.act=begin(n,h.x,h.y,true)}
+function btn(x,y){if(!$('setup').hidden)return null;const now=performance.now();if(now-rt>250){rt=now;rects=[...document.querySelectorAll('.pop:not([hidden]) button,#dock button,#tiles button,#edge')].map(b=>[b,b.getBoundingClientRect()]).filter(q=>q[1].width)}let best=null,bd=16;for(const[b,r]of rects){const d=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));if(d<bd){bd=d;best=b}}return best}
+const bones=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];let lastOver=[];
+function label(s,x,y,c='#fff'){g.font='500 14px -apple-system,system-ui,sans-serif';g.fillStyle='#000a';const w=g.measureText(s).width;g.beginPath();g.roundRect(x-7,y-15,w+14,22,11);g.fill();g.fillStyle=c;g.fillText(s,x,y)}
+function drawHud(){drawHud0();v7hud(performance.now())}
+function drawHud0(){g.clearRect(0,0,W,H);const now=performance.now();if(hands.length&&now-lastRes>600){hands.forEach(h=>{endBlade(h);letGo(h)});hands=[];two=null}
+ for(const h of handles()){g.fillStyle='#fff';g.strokeStyle='#0008';g.lineWidth=2;g.beginPath();g.arc(h.x,h.y,7,0,7);g.fill();g.stroke();label((h.v*10).toFixed(1).replace('.',',')+' cm',h.x+14,h.y+5)}
+ if(blade){g.strokeStyle=HOT;g.lineWidth=3;g.beginPath();g.moveTo(blade.a.x,blade.a.y);g.lineTo(blade.b.x,blade.b.y);g.stroke();label('lamă',blade.b.x+16,blade.b.y-10,HOT)}
+ const mv=mg?.t==='mutare'?mouse:hands.find(h=>h.act?.t==='mutare');if(mv&&!hoop.busy&&!GAME.on){const b=binAt(),on=inBin(mv.x,mv.y);hoopDraw(b.x,b.y,on?1.1:.85,on?1:.55,0);label(on?'dă drumul: coș!':'aruncă-l ca să-l ștergi',b.x+52,b.y+8,HOT)}hoopHud(now);
+ heroHud(now);for(const k of pool||[]){const a=(now-(k.fired||-1e9))/520;if(a<1&&k.h?.d){const q=P(k.h.d[9]),w=P(k.h.d[0]),x=(q.x+w.x)/2,y=(q.y+w.y)/2,R0=W*(.25+.75*a),z=g.createRadialGradient(x,y,0,x,y,R0);z.addColorStop(0,'rgba(255,255,255,'+(1-a)+')');z.addColorStop(.25,'rgba(150,230,255,'+.65*(1-a)+')');z.addColorStop(1,'rgba(80,180,255,0)');g.fillStyle=z;g.fillRect(0,0,W,H);g.strokeStyle='rgba(200,245,255,'+(1-a)+')';g.lineWidth=10*(1-a)+1;g.beginPath();g.arc(x,y,40+W*.45*a,0,7);g.stroke()}}
+ g.shadowBlur=0;const over=[];for(const h of hands){if(h.over)over.push(h.over);if(!donned(h)){g.beginPath();for(const c of bones)c.forEach((i,n)=>{const q=P(h.d[i]);g[n?'lineTo':'moveTo'](q.x,q.y)});g.strokeStyle='#00000070';g.lineWidth=4.5;g.stroke();g.strokeStyle='#ffffffe0';g.lineWidth=2;g.stroke()}
+  for(const[n,i]of Object.entries(TIP)){const q=P(h.d[i]);if(donned(h)&&h.pin!==n)continue;g.fillStyle=h.pin===n?HOT:'#fff';g.beginPath();g.arc(q.x,q.y,h.pin===n?7:3.5,0,7);g.fill()}
+  g.strokeStyle=h.pin?HOT:'#fff';g.lineWidth=2;g.beginPath();g.arc(h.s.x,h.s.y,h.pin?8:12,0,7);g.stroke();if(h.over?.getAttribute('aria-label'))label(h.over.getAttribute('aria-label'),h.s.x+18,h.s.y-14);
+  if(h.act||two)label(two?(two.s?'întindere':'zoom'):h.act.t,h.s.x+20,h.s.y-14,HOT);
+  const q=holdOf(h);if(q&&!h.done&&now-h.pt>200){const w=P(h.d[9]);g.strokeStyle=HOT;g.lineWidth=4;g.beginPath();g.arc(w.x,w.y,34,-1.57,-1.57+Math.min(1,(now-h.pt)/(donned(h)?650:1000))*6.283);g.stroke();label(q[0],w.x+42,w.y+5,HOT)}
+  if(h.pin==='pinky'&&!h.used&&(armOn||h.tgt||toolOf(h)||worn?.h===h)){g.strokeStyle=HOT;g.lineWidth=4;g.beginPath();g.arc(h.s.x,h.s.y,26,-1.57,-1.57+Math.min(1,(now-h.pk)/600)*6.283);g.stroke();label(toolOf(h)?'lasă obiectul':worn?.h===h?'scoate de pe mână':h.tgt?'pune pe mână':suitOn?'scoate armura':'armura',h.s.x+36,h.s.y+5,HOT)}}
+ g.shadowBlur=0;for(const b of lastOver)if(!over.includes(b))b.classList.remove('hover');over.forEach(b=>b.classList.add('hover'));lastOver=over}
+
+/* ================= armura si obiecte purtate ================= */
+const SZ=2,red=new THREE.MeshStandardMaterial({color:0x1c5f66,metalness:.75,roughness:.28}),gold=new THREE.MeshStandardMaterial({color:0xe4dccb,metalness:.85,roughness:.26}),steel=new THREE.MeshStandardMaterial({color:0x3b4046,metalness:.8,roughness:.4});
+/* punct al mainii -> scena, pe un plan din fata obiectelor */
+function w3(q){const p=P(q),c=cam.position.z-SZ,u=2*Math.tan(cam.fov*Math.PI/360)*c/H,z=-q.z*Math.abs(P({x:1,y:0}).x-P({x:0,y:0}).x)*u,f=(c-z)/c;return new V3((p.x-W/2)*u*f,(H/2-p.y)*u*f,SZ+z)}
+const basis=(y,n)=>{const b=y.clone().normalize(),x=new V3().crossVectors(b,n).normalize();return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,b,new V3().crossVectors(x,b)))};
+/* Z iese din palma */
+function handFrame(h){const v=h.d.map(w3),up=v[9].clone().sub(v[0]),n=v[5].clone().sub(v[0]).cross(v[17].clone().sub(v[0])).multiplyScalar(h.side>=0?1:-1).normalize();return{v,n,up,S:Math.max(up.length(),v[5].distanceTo(v[17])*1.35,.05),q:basis(up,n),c:v[0].clone().add(v[5]).add(v[9]).add(v[17]).divideScalar(4)}}
+function plate(pts,d,b=.03){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(...p)));return new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2}).translate(0,0,-d/2)}
+/* sunete sintetizate, fara fisiere */
+function tone(a,b,d,type='sine',v=.08,at=0){if(!sound)return;try{ac??=new AudioContext;const o=ac.createOscillator(),k=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+d);k.gain.setValueAtTime(.0001,s);k.gain.linearRampToValueAtTime(v,s+Math.min(.02,d/3));k.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(k).connect(ac.destination);o.start(s);o.stop(s+d+.02)}catch{}}
+function blast(){if(!sound)return;tone(160,38,.6,'sawtooth',.16);tone(1500,120,.3,'square',.05);try{const n=ac.sampleRate*.5|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),k=ac.createGain();s.buffer=b;k.gain.value=.22;s.connect(k).connect(ac.destination);s.start()}catch{}}
+const ghostM=material(0x2a9fff,.9,{value:1}),ghostL=new THREE.LineBasicMaterial({color:0x9beaff,transparent:true,opacity:.6,depthWrite:false});ghostM.depthWrite=false;
+const PLATE=460,GAP=26;
+/* fiecare piesa are doua fete: fantoma albastra si placa de metal */
+function gauntlet(){const o=new THREE.Group,l=[];o.visible=false;
+ const add=(geo,mat,place)=>{const m=new THREE.Mesh(geo,mat),gm=new THREE.Mesh(geo,ghostM);gm.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),ghostL));o.add(m,gm);l.push({m,g:gm,place,delay:l.length*GAP,from:new V3(Math.random()-.5,Math.random()-.5,Math.random()*.6).normalize().multiplyScalar(2.2),turn:new Q4().random()})};
+ const on=(x,y,z,q)=>(m,f)=>{m.position.copy(f.v[0]).add(new V3(x,y,z).multiplyScalar(f.S).applyQuaternion(f.q));m.quaternion.copy(f.q);if(q)m.quaternion.multiply(q);m.scale.setScalar(f.S)};
+ const arm=new THREE.LatheGeometry([[.36,-.62],[.4,-.58],[.47,-.1],[.52,.35],[.52,.58],[.47,.62]].map(p=>new THREE.Vector2(p[0],-p[1])),28).scale(1,1,.74);
+ const shell=(a,b,h,w)=>new THREE.CylinderGeometry(a,b,h,14,1,true,Math.PI-w/2,w).scale(1,1,.78);
+ const dark=new THREE.MeshStandardMaterial({color:0x23272b,metalness:.8,roughness:.45,side:THREE.DoubleSide}),redS=red.clone(),goldS=gold.clone();redS.side=goldS.side=THREE.DoubleSide;
+ /* antebrat */
+ add(arm,redS,on(0,-.78,0));add(new THREE.CylinderGeometry(.385,.385,.1,28).scale(1,1,.76),steel,on(0,-.11,0));add(shell(.46,.56,.72,1.5),redS,on(0,-.8,-.015));add(shell(.44,.5,.16,2.3),goldS,on(0,-.28,-.02));
+ for(const x of[-1,1])add(plate([[0,-.42],[.1,-.36],[.1,.3],[0,.42]].map(([a,b])=>[a*x,b]),.1,.015),gold,on(x*.42,-.8,.04));
+ for(let i=0;i<3;i++)add(plate([[-.13,-.018],[.13,-.018],[.13,.018],[-.13,.018]],.03,.008),dark,on(0,-.62-i*.1,-.41-i*.012));
+ /* palma si dosul mainii */
+ const palm=[[-.3,-.02],[.3,-.02],[.45,.4],[.45,.86],[.36,.97],[-.36,.97],[-.45,.86],[-.45,.4]],k=(a,b,c=0)=>palm.map(([x,y])=>[x*a,(y-.48)*b+c]);
+ add(plate(k(1,1),.12),red,on(0,.48,0));add(plate(k(.82,.84),.03,.012),dark,on(0,.48,.1));
+ add(plate([[-.26,-.4],[.26,-.4],[.36,.05],[.2,.36],[-.2,.36],[-.36,.05]],.06,.025),red,on(0,.46,-.13));for(const y of[-.2,0,.2])add(plate([[-.2,y],[0,y+.1],[.2,y],[.2,y+.06],[0,y+.16],[-.2,y+.06]],.03,.01),gold,on(0,.42,-.19));
+ for(const r of[.235,.185])add(new THREE.TorusGeometry(r,.03,6,6),r>.2?gold:steel,on(0,.48,.135));
+ for(let i=0;i<8;i++){const a=i/8*6.2832;add(plate([[-.012,-.03],[.012,-.03],[.012,.03],[-.012,.03]],.02,.004),steel,on(Math.cos(a)*.21,.48+Math.sin(a)*.21,.15,new Q4().setFromAxisAngle(Z,a-H9)))}
+ const core=new THREE.Mesh(new THREE.CircleGeometry(.175,6),new THREE.MeshBasicMaterial({color:0xcdf3ff,side:THREE.DoubleSide}));core.userData=on(0,.48,.14);o.add(core);
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,'#fff');gr.addColorStop(.25,'#aee9ffb0');gr.addColorStop(1,'#5cc8ff00');x.fillStyle=gr;x.fillRect(0,0,128,128);
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));o.add(glow);
+ /* degete: miez auriu spre palma, placi rosii pe dos, articulatii de otel */
+ const seg=new THREE.LatheGeometry([[0,-.5],[.38,-.5],[.45,-.42],[.44,.36],[.36,.5],[0,.5]].map(p=>new THREE.Vector2(...p)),12),tip=new THREE.LatheGeometry([[0,-.5],[.38,-.5],[.45,-.42],[.42,.2],[.27,.46],[0,.54]].map(p=>new THREE.Vector2(...p)),12),back=new THREE.CylinderGeometry(.47,.54,.86,10,1,true,Math.PI*.44,Math.PI*1.12),joint=new THREE.CylinderGeometry(.4,.4,.86,14).rotateZ(H9),knuck=plate([[-.42,-.5],[.42,-.5],[.5,.1],[.24,.5],[-.24,.5],[-.5,.1]],.22,.07);
+ [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]].forEach((c,i)=>{const r=[.27,.235,.245,.235,.2][i];for(let j=0;j<3;j++){const a=c[j],b=c[j+1],w=r*(1-j*.09),dir=f=>f.v[b].clone().sub(f.v[a]);
+  const lay=(s,off=0)=>(m,f)=>{const d=dir(f),q=basis(d,f.n);m.position.copy(f.v[a]).addScaledVector(d,.52).add(new V3(0,0,off*f.S*w).applyQuaternion(q));m.quaternion.copy(q);m.scale.set(f.S*w*s,Math.max(.001,d.length()*(j===2?1.12:.88)),f.S*w*s*.92)};
+  const joi=(m,f)=>{m.position.copy(f.v[a]);m.quaternion.copy(basis(dir(f),f.n));m.scale.setScalar(f.S*w)};
+  add(joint,steel,joi);add(j===2?tip:seg,gold,lay(1));add(back,redS,lay(1.06));
+  if(!j&&i)add(knuck,red,(m,f)=>{joi(m,f);m.position.add(new V3(0,0,-.42*f.S*w).applyQuaternion(m.quaternion));m.scale.multiplyScalar(.85)})}});
+ scene.add(o);return{o,l,core,glow,h:null,on:false,metal:false,tm:0,td:0,charge:0}}
+let pool=null;
+function armToggle(){if(armOn&&suitOn)suitToggle();armOn=!armOn;try{localStorage.setItem('jarvis-armura',armOn?'1':'0')}catch{}toast(armOn?'Armura e activată':'Armura e oprită complet',1800)}
+/* mana model, cu care pluteste mananusa inainte sa fie imbracata. Z este spre palma */
+const REST=[[0,0,0],[-.28,.18,.06],[-.5,.4,.1],[-.66,.6,.12],[-.78,.77,.13],[-.3,.96,0],[-.35,1.34,.01],[-.37,1.58,.03],[-.38,1.78,.06],[-.06,1,0],[-.07,1.42,.01],[-.07,1.69,.03],[-.07,1.91,.06],[.17,.95,0],[.2,1.33,.01],[.22,1.58,.03],[.23,1.79,.06],[.37,.85,0],[.44,1.13,.01],[.48,1.32,.03],[.51,1.48,.05]];
+function restFrame(i,t){const c=cam.position.z-SZ,vh=2*Math.tan(cam.fov*Math.PI/360)*c,vw=vh*W/H,S=Math.min(vh*.17,vw*.13),m=i?-1:1,q=eul(-.12,(i?-1:1)*.35+Math.sin(t/1400+i)*.45),o=new V3((i?1:-1)*vw*.2+(document.body.classList.contains('nopanel')||W<H?0:(document.body.dataset.side==='left'?1:-1)*vw*.12),-vh*.05+Math.sin(t/900+i*2)*vh*.012,SZ);const v=REST.map(p=>new V3(p[0]*m,p[1]-.7,p[2]).multiplyScalar(S).applyQuaternion(q).add(o));return{v,q,S,n:new V3(0,0,1).applyQuaternion(q),up:v[9].clone().sub(v[0]),c:v[0].clone().add(v[5]).add(v[9]).add(v[17]).divideScalar(4)}}
+function suitToggle(){if(!armOn)return toast('Armura e oprită din Mai mult',1800);suitOn=!suitOn;pool??=[gauntlet(),gauntlet()];for(const k of pool){k.h=null;k.on=k.metal=false;k.charge=0;k.o.visible=suitOn;k.born=performance.now()}if(suitOn){tone(220,880,.7,'sine',.06);toast(stream?'Bagă mâna în mănușă':'Pornește camera din Setări ca să bagi mâna în mănușă',4000)}else toast('Armura e scoasă',1500)}
+function forge(k){const n=performance.now();k.metal=!k.metal;k.tm=n;k.charge=0;if(k.metal){for(let i=0;i<k.l.length;i+=2)tone(900+Math.random()*1400,300,.05,'square',.03,(k.l[i].delay+PLATE)/1000);tone(70,240,k.l.length*GAP/1000,'sawtooth',.025);toast('Palma deschisă spre cameră încarcă repulsorul',3500)}else tone(700,160,.5,'sine',.06)}
+/* obiectul ales sta in palma si urmeaza pozitia, inclinarea si marimea mainii */
+const palmM=h=>{const f=handFrame(h);return{f,m:new THREE.Matrix4().compose(f.c.clone().addScaledVector(f.n,f.S*.12),f.q,new V3(f.S,f.S,f.S))}};
+function wearToggle(h,p=sel){if(worn&&(!h||worn.h===h)){takeOff();toast('Obiectul rămâne unde l-ai lăsat',1500);return}if(!p)return toast('Alege întâi un obiect');h??=hands[0];if(!h)return toast('Arată o mână la cameră, apoi încearcă din nou');
+ if(worn)takeOff();mark();select(p);ex=exT=0;const set=mates(p);pivot.updateMatrixWorld(true);set.forEach(snapNow);const b=new THREE.Box3();set.forEach(o=>b.union(aabb(o)));const c=pivot.localToWorld(b.getCenter(new V3())),{f,m}=palmM(h),fs=Math.min(1,f.S*1.9/(b.getSize(new V3()).length()*pivot.scale.x||1)),shift=new THREE.Matrix4().makeTranslation(...f.c.clone().addScaledVector(f.n,f.S*.12).toArray()).multiply(new THREE.Matrix4().makeScale(fs,fs,fs)).multiply(new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z)),inv=m.invert();
+ worn={h,set,size:set.map(o=>o.scale.clone()),rel:set.map(o=>inv.clone().multiply(shift).multiply(o.m.matrixWorld))};toast('Pe mână. Mic + mare ținut îl scoate.',2500)}
+function takeOff(){if(!worn)return;const{set,size}=worn,c=set.reduce((s,o)=>s.add(o.pos),new V3).divideScalar(set.length),k=size[0].x/set[0].scale.x;set.forEach((o,i)=>{o.pos.sub(c).multiplyScalar(k).add(c);o.scale.copy(size[i])});worn=null;save();paint()}
+function suitFrame(dt){const now=performance.now();
+ if(worn){if(!worn.set.every(p=>parts.includes(p)))worn=null,paint();else if(!hands.includes(worn.h)){const n=hands.find(h=>!h.act);if(n&&now-worn.lost<1500)worn.h=n;else{worn.lost??=now;if(now-worn.lost>1500)takeOff()}}else{worn.lost=undefined;const{m}=palmM(worn.h),inv=pivot.matrixWorld.clone().invert();worn.set.forEach((p,i)=>inv.clone().multiply(m).multiply(worn.rel[i]).decompose(p.pos,p.quat,p.scale))}}
+ for(let i=flying.length;i--;){const q=flying[i];q.t+=dt;q.m.position.addScaledVector(q.v,dt);q.m.rotateX(dt*7);q.m.rotateY(dt*5);if(q.bin)q.m.scale.multiplyScalar(Math.exp(-dt*8));if(q.t>.7){scene.remove(q.m);q.m.material.dispose();flying.splice(i,1)}}
+ HT.value=now/1000;heroFrame(dt);if(!suitOn||!pool)return;
+ for(const k of pool)if(k.h&&(!hands.includes(k.h)||!k.h.d))k.h=null;
+ for(const h of hands){if(!h.d||donned(h)||worn?.h===h)continue;
+  /* o manusa deja imbracata revine pe mana cand aceasta reapare */const back=pool.filter(k=>k.on&&!k.h).sort((a,b)=>Math.abs((a.side||0)-h.side)-Math.abs((b.side||0)-h.side))[0];if(back){back.h=h;continue}
+  const c=P(h.d[9]),w=P(h.d[0]),x=(c.x+w.x)/2,y=(c.y+w.y)/2;for(const k of pool)if(!k.on&&k.f){const s=k.f.c.clone().project(cam);if(Math.hypot((s.x+1)/2*W-x,(1-s.y)/2*H-y)<H*.11){k.on=true;k.h=h;k.td=now;k.side=h.side;tone(300,1300,.35,'sine',.09);toast('Ține pumnul strâns ca s-o faci din metal',4000);break}}}
+ for(let i=0;i<2;i++){const k=pool[i];k.o.visible=!k.on||!!k.h;if(!k.o.visible)continue;
+  let f=restFrame(i,now);if(k.h){const t=handFrame(k.h);k.side=k.h.side;const a=Math.min(1,(now-k.td)/420),e=1-(1-a)**3;if(e<1){f.v.forEach((p,j)=>p.lerp(t.v[j],e));f.q.slerp(t.q,e);f.n.lerp(t.n,e).normalize();f.S+=(t.S-f.S)*e;f.c.lerp(t.c,e);f.up.lerp(t.up,e)}else f=t}k.f=f;
+  const el=now-k.tm;for(let j=0;j<k.l.length;j++){const u=k.l[j],a=k.metal?Math.min(1,Math.max(0,(el-u.delay)/PLATE)):0,e=1-(1-a)**3;u.m.visible=a>0;u.g.visible=a<1&&now-k.born>j*9;if(u.g.visible)u.place(u.g,f);if(a>0){u.place(u.m,f);if(e<1){u.m.position.addScaledVector(u.from,f.S*(1-e));u.m.quaternion.slerp(u.turn,1-e);u.m.scale.multiplyScalar(.4+.6*e)}}}
+  const ready=k.metal&&el>k.l.length*GAP+PLATE,aim=ready&&k.h?.pose==='open'&&f.n.z>.45&&!k.h.pin;if(!aim)k.shot=false;const go=aim&&!k.shot,was=k.charge;k.charge+=((go?1.05:0)-k.charge)*(1-Math.exp(-dt*(go?2:5)));if(go&&was<.06&&k.charge>=.06)tone(180,1900,1.4,'sine',.07);
+  if(go&&k.charge>.98){k.shot=true;k.fired=now;blast();repulsorHit(k)}
+  k.core.userData(k.core,f);const face=Math.max(0,f.n.z),j=1+.05*Math.sin(now/35)*k.charge;k.glow.position.copy(f.v[0]).add(new V3(0,.48,.3).multiplyScalar(f.S).applyQuaternion(f.q));k.glow.scale.setScalar(f.S*(.7+2.4*k.charge)*j);k.glow.material.opacity=face*(ready?.35+.65*k.charge:.18);k.core.material.color.setRGB(.35+.65*Math.min(1,k.charge),.75+.25*Math.min(1,k.charge),1)}}
+
+/* ================= arsenal: costume, cristale, arme. Design original ================= */
+const now_=()=>performance.now(),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,metalness:.6,roughness:.35,side:THREE.DoubleSide,...o}),lit3=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});
+/* materiale realiste, desenate in cod */
+const texC={};function tex(k){if(texC[k])return texC[k];const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),gray=(v,a=1)=>`rgba(${v},${v},${v},${a})`;x.fillStyle=gray(k==='steel'?150:128);x.fillRect(0,0,N,N);
+ if(k==='steel'){for(let i=0;i<2600;i++){x.strokeStyle=gray(Math.random()<.5?90:215,rnd(.03,.16));x.lineWidth=rnd(.4,1.5);const a=rnd(0,N),b=rnd(0,N),l=rnd(10,130),t=rnd(-.25,.25);x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(t)*l,b+Math.sin(t)*l);x.stroke()}for(let i=0;i<70;i++){x.fillStyle=gray(90,rnd(.05,.2));x.beginPath();x.arc(rnd(0,N),rnd(0,N),rnd(.5,1.8),0,7);x.fill()}}
+ if(k==='wood')for(let i=0;i<420;i++){x.strokeStyle=gray(Math.random()<.6?70:190,rnd(.06,.3));x.lineWidth=rnd(.5,3);const a=rnd(0,N);x.beginPath();x.moveTo(a,0);x.bezierCurveTo(a+rnd(-14,14),N*.3,a+rnd(-14,14),N*.7,a,N);x.stroke()}
+ if(k==='leather'){for(let i=0;i<9000;i++){x.fillStyle=gray(Math.random()<.5?85:170,.22);x.beginPath();x.arc(rnd(0,N),rnd(0,N),rnd(.8,3.2),0,7);x.fill()}}
+ if(k==='etch'){x.strokeStyle=gray(25);x.lineWidth=9;for(let r=0;r<4;r++)for(let q=0;q<4;q++){const a=q*128+64,b=r*128+64;for(const s of[50,30]){x.beginPath();for(let j=0;j<=4;j++)x[j?'lineTo':'moveTo'](a+Math.cos(j*H9)*s,b+Math.sin(j*H9)*s);x.stroke()}x.beginPath();x.moveTo(a-64,b);x.lineTo(a-50,b);x.moveTo(a+50,b);x.lineTo(a+64,b);x.stroke()}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return texC[k]=t}
+const FIN={steel:{metalness:.78,roughness:.52,b:.22,envMapIntensity:1.7},wood:{metalness:0,roughness:.85,b:1.6},leather:{metalness:0,roughness:.9,b:2.2},etch:{metalness:.75,roughness:.5,b:4,envMapIntensity:1.5}};
+const finish=(c,k)=>{const{b,...o}=FIN[k],t=tex(k);return new THREE.MeshStandardMaterial({color:c,...o,side:THREE.DoubleSide,bumpMap:t,bumpScale:b,roughnessMap:k==='etch'?null:t,map:k==='leather'?null:t})};
+/* geometrie deasa, ca sa poata fi curbata sau subtiata spre tais */
+const dense=(geo,e=.09)=>new TessellateModifier(e,7).modify(geo.index?geo.toNonIndexed():geo);
+function warp(geo,f,e,crease=.7){const d=dense(geo,e),a=d.attributes.position,v=new V3;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);f(v);a.setXYZ(i,v.x,v.y,v.z)}return toCreasedNormals(d,crease)}
+const turned=(p,n=32)=>new G.LatheGeometry(p.map(q=>new G.Vector2(...q)),n);
+const bladeS=(s,t=.17)=>{const h=new G.Shape;h.moveTo(.08*s,1.02);h.bezierCurveTo(.3*s,1,.5*s,.8,.72*s,.42);h.bezierCurveTo(1.08*s,.85,1.08*s,1.75,.72*s,2.18);h.bezierCurveTo(.5*s,1.8,.3*s,1.6,.08*s,1.58);const e=new G.ExtrudeGeometry(h,{depth:t,bevelEnabled:false,curveSegments:18}).translate(0,0,-t/2);return warp(e,v=>{const u=(v.y-1.3)/.88,e=.72+.27*Math.max(0,1-u*u),q=clamp((Math.abs(v.x)-.12)/(e-.12),0,1);v.z*=q<.72?1-.35*q:.748*(1-(q-.72)/.28)+.02},.08,.35)};
+const sW=v=>{const p=v.clone().project(cam);return{x:(p.x+1)/2*W,y:(1-p.y)/2*H}},onZ=(x,y,z)=>{const c=cam.position.z-z,u=2*Math.tan(cam.fov*Math.PI/360)*c/H;return new V3((x-W/2)*u,(H/2-y)*u,z)};
+const build=l=>{const o=new THREE.Group;for(const[geo,c,glow]of l)o.add(new THREE.Mesh(geo,typeof glow==='string'?finish(c,glow):glow?lit3(c):std(c)));return o};
+/* --- efecte pe ecran si particule --- */
+const fxs=[],tasks=[],bursts=[];
+const fx=(dur,draw)=>fxs.push({t0:now_(),dur,draw}),task=(dur,step,end)=>tasks.push({t0:now_(),dur,step,end}),later=(ms,f)=>task(ms,null,f);
+const rgba=(c,a)=>{const k=new THREE.Color(c);return`rgba(${k.r**.45*255|0},${k.g**.45*255|0},${k.b**.45*255|0},${clamp(a,0,1)})`};
+function bolt(a,b,c=0x9fe8ff,dur=300){fx(dur,k=>{for(const w of[7,2.2]){g.strokeStyle=w>3?rgba(c,.45*(1-k)):rgba(0xffffff,1-k);g.lineWidth=w;g.beginPath();g.moveTo(a.x,a.y);const n=9,L=Math.hypot(b.x-a.x,b.y-a.y);for(let i=1;i<n;i++)g.lineTo(a.x+(b.x-a.x)*i/n+rnd(-1,1)*L*.06,a.y+(b.y-a.y)*i/n+rnd(-1,1)*L*.06);g.lineTo(b.x,b.y);g.stroke()}})}
+function beam(a,b,c,dur=320){fx(dur,k=>{for(const w of[22,10,4]){g.strokeStyle=w<5?rgba(0xffffff,1-k):rgba(c,.35*(1-k));g.lineWidth=w*(1-k*.6);g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}})}
+function ring(p,c,r=H*.3,dur=500){fx(dur,k=>{g.strokeStyle=rgba(c,1-k);g.lineWidth=9*(1-k)+1;g.beginPath();g.arc(p.x,p.y,r*(1-(1-k)**3)+4,0,7);g.stroke()})}
+function flash(p,c,r=W*.8,dur=600){fx(dur,k=>{const z=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r*(.3+.7*k));z.addColorStop(0,rgba(0xffffff,1-k));z.addColorStop(.3,rgba(c,.6*(1-k)));z.addColorStop(1,rgba(c,0));g.fillStyle=z;g.fillRect(0,0,W,H)})}
+function shake(n=10,dur=320){task(dur,k=>{const m=n*(1-k);for(const e of[R.domElement,hud])e.style.transform=`translate(${rnd(-m,m)}px,${rnd(-m,m)}px)`},()=>{R.domElement.style.transform=hud.style.transform=''})}
+const KIND={prism:{c:0xffffff,v:1.6,up:1.4,g:.8,life:1.5},dust:{v:.5,up:.5,g:0,life:1.9},spark:{c:0x9fe8ff,v:3.4,up:.6,g:-4,life:.9},fire:{c:0xff8a3c,v:.7,up:1.6,g:.6,life:1.2},ice:{c:0xdff6ff,v:1.8,up:.3,g:-4,life:1.1},acid:{c:0xb6f23c,v:.4,up:-.2,g:-2.2,life:1.3}};
+function burst(o,kind='dust'){const k=KIND[kind],n=280,src=o.geo,A=src.attributes.position,ix=src.index,T=(ix?ix.count:A.count)/3|0,pos=new Float32Array(n*3),vel=[],c=new V3().setFromMatrixPosition(o.m.matrixWorld),v=[new V3,new V3,new V3];
+ for(let i=0;i<n;i++){const t=Math.random()*T|0;let a=Math.random(),b=Math.random();if(a+b>1){a=1-a;b=1-b}v.forEach((q,j)=>q.fromBufferAttribute(A,ix?ix.getX(t*3+j):t*3+j));const p=v[0].clone().multiplyScalar(1-a-b).addScaledVector(v[1],a).addScaledVector(v[2],b).applyMatrix4(o.m.matrixWorld);p.toArray(pos,i*3);vel.push(p.clone().sub(c).normalize().multiplyScalar(k.v*rnd(.4,1.3)).add(new V3(rnd(-.3,.3),k.up*rnd(.3,1.2),rnd(-.3,.3))))}
+ spray(pos,vel,k.c??o.color,k.g,k.life)}
+function spray(pos,vel,c,gr,life,size=.05){const e=new THREE.BufferGeometry;e.setAttribute('position',new THREE.BufferAttribute(pos,3));const m=new THREE.Points(e,new THREE.PointsMaterial({color:c,size,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.frustumCulled=false;scene.add(m);bursts.push({m,vel,g:gr,life,t:0})}
+function puff(p,c,n=40,v=1.5,life=.7){const pos=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){p.toArray(pos,i*3);vel.push(new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(v))}spray(pos,vel,c,-1,life,.06)}
+/* --- ce patesc obiectele --- */
+function wipe(p,kind='dust',m=true){if(!parts.includes(p))return;if(m)mark();for(const o of[...mates(p)]){snapNow(o);burst(o,kind);rm(o)}tone(420,60,.45,'triangle',.1);save()}
+const alive=()=>{const s=new Set;return parts.filter(p=>!p.group||!s.has(p.group)&&s.add(p.group))},ctr=p=>{const v=new V3,s=mates(p);s.forEach(o=>v.add(o.pos));return v.divideScalar(s.length)},at3=p=>pivot.localToWorld(ctr(p)),shift=(p,d)=>mates(p).forEach(o=>o.pos.add(d));
+const near=(x,y,r=H*.4)=>{const p=pick(x,y,20);if(p)return p;let b=null,d=r;for(const o of alive()){const s=sW(at3(o)),k=Math.hypot(s.x-x,s.y-y);if(k<d){d=k;b=o}}return b};
+const tint=(p,c)=>mates(p).forEach(o=>{o.color=new THREE.Color(c).getHex();o.m.material.color.set(c)}),toLocal=(x,y,z=0)=>pivot.worldToLocal(onZ(x,y,z));
+function lift(ms=6000){const l=alive();l.forEach((p,i)=>{let y0=0;task(ms,k=>{const y=Math.sin(k*Math.PI)*.9+Math.sin(k*30+i)*.05*Math.sin(k*Math.PI);if(parts.includes(p))shift(p,new V3(0,y-y0,0));y0=y},()=>{if(parts.includes(p))shift(p,new V3(0,-y0,0));save()})})}
+const all=f=>{mark();alive().forEach(f);save()};
+const POW={
+ beam:(p,a,b)=>{beam(a,b,0xffd27a);tone(900,120,.35,'sawtooth',.07);if(p)later(120,()=>wipe(p,'spark'))},
+ chain:(p,a,b)=>{let s=a;const l=alive().sort((u,v)=>{const q=k=>{const z=sW(at3(k));return Math.hypot(z.x-b.x,z.y-b.y)};return q(u)-q(v)}).slice(0,5);if(!l.length)bolt(a,b);else mark();l.forEach((o,i)=>later(i*130,()=>{if(!parts.includes(o))return;const e=sW(at3(o));bolt(s,e);s=e;wipe(o,'spark',false)}));tone(1800,90,.6,'sawtooth',.08)},
+ burn:p=>{if(!p)return;mark();tone(120,60,1.2,'sawtooth',.05);const o=p;task(1300,k=>{if(!parts.includes(o))return;tint(o,new THREE.Color(0xff7a2a).lerp(new THREE.Color(0x1c1512),k));if(Math.random()<.4)puff(at3(o),0xff8a3c,8,.9,.6)},()=>wipe(o,'fire',false))},
+ ice:p=>{if(!p)return;mark();tint(p,0xcfefff);mates(p).forEach(o=>setAlpha(o,.6));puff(at3(p),0xdff6ff,70,1.6,.9);tone(2400,1200,.5,'sine',.06);save();toast('Înghețat. Încă o lovitură îl sparge.',1600);p.cold?wipe(p,'ice',false):mates(p).forEach(o=>o.cold=true)},
+ acid:p=>{if(!p)return;mark();tint(p,0xb6f23c);const s=mates(p).map(o=>o.scale.y);task(1200,k=>mates(p).forEach((o,i)=>{o.scale.y=Math.max(.02,s[i]*(1-k))}),()=>wipe(p,'acid',false))},
+ shrink:(p,a,b)=>{beam(a,b,0xff5fc4,200);if(!p)return;mark();stretcher(p)(.5);tone(1500,300,.3,'sine',.07);save()},
+ grow:(p,a,b)=>{beam(a,b,0x1fd6b5,200);if(!p)return;mark();stretcher(p)(1.7);tone(200,900,.4,'sine',.07);save()},
+ grapple:(p,a,b)=>{fx(420,k=>{g.strokeStyle=rgba(0xe8eef2,1-k);g.lineWidth=2.5;g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+60*k,b.x,b.y);g.stroke()});tone(700,1500,.15,'square',.03);if(p){mark();shift(p,toLocal(a.x,a.y).sub(ctr(p)));save()}},
+ portal:(p,a,b)=>{const e={x:W-b.x,y:b.y},spin=q=>fx(1100,k=>{const r=Math.sin(k*Math.PI)*H*.13;for(let i=0;i<34;i++){const t=i/34*6.283+k*9;g.strokeStyle=rgba(i%3?0x1fd6b5:0xe9fffa,.9);g.lineWidth=2;g.beginPath();g.moveTo(q.x+Math.cos(t)*r,q.y+Math.sin(t)*r*1.15);g.lineTo(q.x+Math.cos(t+.25)*r*rnd(1,1.2),q.y+Math.sin(t+.25)*r*1.15*rnd(1,1.2));g.stroke()}});spin(b);spin(e);tone(180,520,.9,'sine',.07);if(p){mark();later(420,()=>{shift(p,toLocal(e.x,e.y).sub(ctr(p)));mates(p).forEach(snapNow);save()})}},
+ rewind:(p,a)=>{for(let i=0;i<3;i++)later(i*110,()=>ring(a,0xc9b6ff,H*.4,500));tone(1200,200,.5,'triangle',.07);doUndo()},
+ clone:p=>{if(!p)return;select(p);dup();ring(sW(at3(p)),0xb6f23c);tone(500,1000,.25,'sine',.07)},
+ gather:(p,a,b)=>all((o,i)=>{const t=i*2.4,r=.35*Math.sqrt(i)*1.6;shift(o,toLocal(b.x,b.y).add(new V3(Math.cos(t)*r,Math.sin(t)*r,0)).sub(ctr(o)));ring(b,0xc98a4b)}),
+ push:(p,a,b)=>{shake(16,500);ring(b,0xffb35c,W*.6,800);tone(70,30,.8,'sawtooth',.14);all(o=>{const d=ctr(o).sub(toLocal(b.x,b.y));d.z*=.3;shift(o,d.normalize().multiplyScalar(1.6))})},
+ well:(p,a,b)=>{mark();const c=toLocal(b.x,b.y),l=alive();tone(300,30,1.6,'sine',.12);fx(1600,k=>{const r=H*.09*Math.sin(k*Math.PI);for(let i=3;i;i--){g.strokeStyle=rgba(0x9d6bff,.35*i);g.lineWidth=3;g.beginPath();g.ellipse(b.x,b.y,r*(1+i*.5),r*(.35+i*.12),k*7+i,0,7);g.stroke()}g.fillStyle='#000';g.beginPath();g.arc(b.x,b.y,r,0,7);g.fill()});task(1500,(k,dt)=>l.forEach(o=>{if(parts.includes(o))shift(o,c.clone().sub(ctr(o)).multiplyScalar(Math.min(1,dt*(1+k*6))))}),()=>{l.forEach(o=>wipe(o,'dust',false));flash(b,0x9d6bff,H*.6)})},
+ chaos:()=>{all(o=>tint(o,new THREE.Color().setHSL(Math.random(),.75,.55)));lift();tone(300,900,.8,'triangle',.06)},
+ slice:(p,a,b)=>{const c=p?sW(at3(p)):b,t=rnd(-.6,.6),d={x:Math.cos(t)*H*.35,y:Math.sin(t)*H*.35};for(const o of[-16,0,16])beam({x:c.x-d.x,y:c.y-d.y+o},{x:c.x+d.x,y:c.y+d.y+o},0xff4d6d,260);tone(2600,500,.18,'sawtooth',.05);if(p)cutLine({x:c.x-d.x,y:c.y-d.y},{x:c.x+d.x,y:c.y+d.y})},
+ arrow:(p,a,b)=>{tone(1300,500,.2,'triangle',.08);fx(260,k=>{const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.lineTo(x-(b.x-a.x)*.12,y-(b.y-a.y)*.12);g.stroke()});later(260,()=>{ring(b,0xffe59a,H*.18);if(p)wipe(p,'spark')})},
+ drone:(p,a)=>{const l=alive().slice(0,12);if(l.length)mark();toast('Drona curăță scena',1500);let at=a;l.forEach((o,i)=>later(i*420,()=>{if(!parts.includes(o))return;const e=sW(at3(o)),s=at,d={x:e.x,y:e.y-H*.2};fx(420,k=>{const x=s.x+(d.x-s.x)*k,y=s.y+(d.y-s.y)*k;g.fillStyle='#ff4d6d';g.beginPath();g.moveTo(x-20,y);g.lineTo(x,y-9);g.lineTo(x+20,y);g.lineTo(x,y+9);g.fill()});at=d;later(330,()=>{beam(d,e,0xff4d6d);wipe(o,'fire',false)})}))},
+ recolor:()=>all(o=>tint(o,new THREE.Color().setHSL(Math.random(),.7,.6)))};
+
+/* --- obiectele din galerie: [forma, culoare, lumineaza]. Prinderea e in origine, axa Y in sus, 1 = o palma --- */
+const hexp=(r,d)=>poly(ngon(6,r,.5236),d),gem=(k,r)=>[()=>new G.OctahedronGeometry(r),()=>new G.TetrahedronGeometry(r*1.2),()=>new G.DodecahedronGeometry(r),()=>new G.IcosahedronGeometry(r),()=>new G.TorusKnotGeometry(r*.55,r*.22,48,8),()=>new G.OctahedronGeometry(r).scale(.6,1.35,.6)][k]();
+const stick=(h,y=0,r=.07)=>cyl(r,h,0,y);
+const wraps=(y0,y1,n,r,c)=>Array.from({length:n},(_,i)=>[at(new G.TorusGeometry(r,.018,6,16),0,y0+(y1-y0)*i/(n-1),0,[H9+.25]),c]),dots=(n,r,y,z,s,c,gl)=>Array.from({length:n},(_,i)=>[at(new G.SphereGeometry(s,10,8),Math.cos(i/n*6.283)*r,y+Math.sin(i/n*6.283)*r,z),c,gl]);
+const SHAPE={
+ hammer:()=>[[turned([[0,-.86],[.085,-.86],[.1,-.8],[.075,-.72],[.068,-.2],[.08,.3],[.07,.95]]),0x8a6642,'wood'],[cyl(.088,.78,0,-.3,0,0,.082,24),0x27364f,'leather'],...Array.from({length:9},(_,i)=>[at(new G.TorusGeometry(.087,.011,6,24),0,-.64+i*.085,0,[H9+.3]),0x1b2434,'leather']),[cyl(.1,.09,0,-.86,0,0,.085,24),0x59616b,'steel'],[cyl(.12,.16,0,.9,0,0,.095,16),0x4b525b,'steel'],
+  [at(turned([[0,-.66],[.36,-.66],[.42,-.61],[.42,-.46],[.33,-.38],[.36,0],[.33,.38],[.42,.46],[.42,.61],[.36,.66],[0,.66]],8),0,1.3,0,[0,0,H9]),0x7d858e,'steel'],...[-1,1].map(s=>[at(cyl(.435,.1,0,0,0,0,.435,8),s*.535,1.3,0,[0,0,H9]),0x565d66,'etch']),[at(cyl(.385,.13,0,0,0,0,.385,8),0,1.3,0,[0,0,H9]),0x474d55,'steel'],[cyl(.06,.08,0,1.7,0,0,.075,12),0x8a6642,'wood']],
+ axe:()=>[[turned([[0,-1.02],[.09,-1.02],[.1,-.94],[.07,-.8],[.062,0],[.075,.8],[.07,1.72],[0,1.75]]),0x5b4030,'wood'],[cyl(.083,1,0,-.35,0,0,.079,24),0x4a3558,'leather'],...Array.from({length:12},(_,i)=>[at(new G.TorusGeometry(.083,.01,6,24),0,-.8+i*.082,0,[H9-.35]),0x2f2239,'leather']),[cyl(.1,.09,0,-1,0,0,.08,16),0x59616b,'steel'],
+  [box(.25,.66,.23,0,1.3),0x4b525b,'steel'],...[1.02,1.58].map(y=>[box(.29,.07,.27,0,y),0x5f6771,'etch']),...[1,-1].map(s=>[bladeS(s).scale(.82,.8,1).translate(0,.26,0),0xa4acb6,'steel']),...[1,-1].map(s=>[box(.1,.34,.2,s*.17,1.3),0x5f6771,'etch'])],
+ disc:()=>[[warp(poly(ngon(8,.95),.1),v=>{v.z+=.22*(1-(v.x*v.x+v.y*v.y)/.9)},.14),0x3c5a60,'steel'],[at(new G.TorusGeometry(.92,.05,8,8),0,0,.02),0x8a6a4c,'steel'],[warp(poly(ngon(8,.62),.05,[[0,0,.4]]),v=>{v.z+=.05+.22*(1-(v.x*v.x+v.y*v.y)/.9)},.1),0xa98a62,'etch'],[at(new G.SphereGeometry(.2,24,12).scale(1,1,.5),0,0,.26),0x8d959d,'steel'],[box(.1,.7,.08,0,0,-.1),0x3a2a22,'leather']],
+ sword:()=>[[cyl(.062,.62,0,0,0,0,.055,20),0x3a2a22,'leather'],...Array.from({length:7},(_,i)=>[at(new G.TorusGeometry(.062,.009,6,20),0,-.25+i*.08,0,[H9+.3]),0x8a6a4c,'steel']),[cyl(.09,.1,0,-.36,0,0,.06,12),0x59616b,'steel'],[box(.56,.08,.14,0,.36),0x59616b,'etch'],[warp(poly([[-.1,.4],[.1,.4],[.085,2.3],[0,2.62],[-.085,2.3]],.07),v=>{v.z*=1-.85*clamp(Math.abs(v.x)/.09,0,1)},.09,.35),0xa9b2ba,'steel'],[box(.022,1.7,.08,0,1.3),0x7ff0e0,1]],
+ spear:()=>[[cyl(.045,3,0,.3,0,0,.045,20),0x6d4e34,'wood'],[cyl(.055,.7,0,-.1,0,0,.055,20),0x33402f,'leather'],[cyl(.03,.22,0,-1.28,0,0,.055,12),0x59616b,'steel'],[cyl(.075,.24,0,1.72,0,0,.05,12),0x59616b,'etch'],[warp(poly([[0,1.75],[.2,2.02],[0,2.8],[-.2,2.02]],.09),v=>{v.z*=1-.9*clamp(Math.abs(v.x)/.18,0,1)},.09,.35),0xa9b2ba,'steel']],
+ hook:()=>[[box(.34,.3,.6,0,.1,-.05),0x39424d],[cyl(.09,.7,0,.6),0xb9c0c4],...[0,2.09,4.19].map(a=>[at(new G.TorusGeometry(.18,.03,6,14,2.2),0,1,0,[0,a]),0xf0a35e])],
+ cable:()=>[[at(cyl(.36,.4,0,-.35),0,0),0x274b6d],[box(.2,.45,.12,0,0,-.2),0xe8eef2],[at(new G.SphereGeometry(.09,16,10),0,.28,-.2),0x7ff0e0,1]],
+ portal:()=>[[at(new G.TorusGeometry(.55,.06,10,48),0,.55),0x1fd6b5,1],[at(new G.TorusGeometry(.68,.03,8,48),0,.55),0xc97b4a]],
+ lens:()=>[[at(new G.TorusGeometry(.42,.07,12,40),0,.5),0x8d7bd6],[at(new G.CircleGeometry(.36,32),0,.5),0xc9b6ff,1],[box(.04,.3,.04,0,.6,.05),0x2b2f36],[box(.2,.04,.04,.08,.5,.05),0x2b2f36]],
+ emitS:()=>[[box(.3,.5,.3,0,.1),0x51304d],[cyl(.2,.4,0,.55,0,0,.08),0xff5fc4,1]],
+ emitG:()=>[[box(.42,.5,.36,0,.1),0x1d4a45],[cyl(.1,.4,0,.55,0,0,.3),0x1fd6b5,1]],
+ bow:()=>[[at(new G.TorusGeometry(1,.05,8,40,2.6),.75,0,0,[0,0,H9+.27+0]).rotateY(0),0x6b5530],[box(.02,1.9,.02,.2,0),0xffe59a,1]],
+ brace:()=>[[cyl(.45,.35,0,-.35),0x5b6470],...[0,1,2,3].map(i=>[box(.12,.3,.12,Math.cos(i*H9)*.46,-.35,Math.sin(i*H9)*.46),0xc98a4b])],
+ core:()=>[[at(poly(ngon(12,.42),.12,[[0,0,.3]]),0,.45,.1),0xc97b4a],[at(new G.SphereGeometry(.26,24,16),0,.45,.1),0xffd27a,1]],
+ claw:()=>[[box(.9,.3,.24,0,.75,-.15),0x2b1f2e],...[-.3,0,.3].map(x=>[poly([[x-.07,.9],[x+.07,.9],[x+.04,2]],.05),0xff4d6d,1])],
+ mask:()=>[[poly([[-.55,.9],[0,.75],[.55,.9],[.42,.2],[0,-.25],[-.42,.2]],.1),0x3b2a55],[poly([[-.38,.62],[-.08,.5],[-.12,.4],[-.36,.46]],.14),0xff5fc4,1],[poly([[.38,.62],[.36,.46],[.12,.4],[.08,.5]],.14),0xb6f23c,1]],
+ orb:()=>[[at(new G.IcosahedronGeometry(.36),0,.5),0x1b1426],[at(new G.TorusGeometry(.5,.03,8,40),0,.5,0,[1.1]),0x9d6bff,1]],
+ scepter:()=>[[turned([[0,-1.05],[.06,-1.05],[.075,-.95],[.045,-.8],[.045,1.2],[.09,1.4],[.1,1.52],[0,1.55]]),0x55708a,'steel'],[cyl(.056,.8,0,.05,0,0,.056,20),0x26303d,'leather'],[cyl(.085,.14,0,1.22,0,0,.075,16),0x7c93a8,'etch'],...[0,1,2,3].map(i=>[at(cyl(.012,.6,0,0,0,0,.04,8),.2,1.75,0,[0,0,-.3]).rotateY(i*H9),0x55708a,'steel']),[at(new G.OctahedronGeometry(.17).scale(1,2.1,1),0,1.88),0xdff6ff,1]],
+ vial:()=>[[cyl(.2,.55,0,.4),0xb6f23c,1],[cyl(.1,.2,0,.78),0x50585f],[cyl(.24,.08,0,.1),0x50585f]],
+ torch:()=>[[turned([[0,-1],[.07,-1],[.05,-.8],[.055,1.2],[.08,1.4],[0,1.42]]),0x4b3326,'wood'],[cyl(.065,.9,0,0,0,0,.065,20),0x2a1f1a,'leather'],[turned([[.07,1.35],[.14,1.42],[.25,1.7],[.23,1.72],[.1,1.45]]),0x4b525b,'steel'],[at(new G.TorusGeometry(.24,.025,8,24),0,1.7,0,[H9]),0x8a6a4c,'etch'],[cyl(.2,.65,0,1.95,0,0,0,24),0xff8a3c,1]],
+ drone:()=>[[at(new G.OctahedronGeometry(.42).scale(1.5,.4,1),0,.9),0x3a2230],[at(new G.SphereGeometry(.12,16,12),0,.9,.35),0xff4d6d,1]],
+ quake:()=>[[box(.95,.55,.6,0,.7),0x5a4a3a],...[-.32,0,.32].map(x=>[cyl(.12,.4,x,1.12),0xffb35c,1])],
+ nblade:()=>[[poly([[-.2,.3],[.2,.3],[.16,1.6],[0,2.2],[-.16,1.6]],.07),0x3c4468],[poly([[-.03,.35],[.03,.35],[0,2.05]],.1),0x8effc1,1]],
+ nshield:()=>[[poly([[-.75,.9],[0,1.2],[.75,.9],[.6,-.5],[0,-1.1],[-.6,-.5]],.08),0x3c4468],[at(poly([[0,.6],[.3,0],[0,-.6],[-.3,0]],.05),0,0,.07),0x8effc1,1]],
+ ncannon:()=>[[cyl(.34,.9,0,.5,0,0,.42,8),0x3c4468],[at(new G.TorusGeometry(.32,.05,8,32),0,.97,0,[H9]),0xe9e2d2],[cyl(.24,.05,0,.95),0x8effc1,1]]};
+const TOOLS={hammer:{n:'Mjolnir',throw:1,grip:1,hit:'spark',c:0x9fe8ff,len:1.3,hint:'Lovește obiectele sau fă un gest rapid ca să-l arunci. Se întoarce singur.'},axe:{n:'Securea Furtunii',throw:1,grip:1,hit:'spark',c:0xc9a6ff,len:1.3,multi:3,storm:1,hint:'Aruncată, lovește trei obiecte la rând și cheamă fulgere.'},disc:{n:'Discul Ricoșeu',throw:1,hit:'dust',c:0x7ff0e0,len:0,multi:5,hint:'Aruncă-l: ricoșează între cinci obiecte.'},sword:{n:'Sabia de Plasmă',grip:1,hit:'fire',c:0x7ff0e0,len:1.8,pow:'slice'},spear:{n:'Sulița Fulger',grip:1,hit:'spark',c:0xffe59a,len:2,pow:'chain'},hook:{n:'Cârlig',pow:'grapple'},
+ cable:{n:'Brățara cu Cablu',pow:'grapple'},portal:{n:'Inelul Portal',pow:'portal'},lens:{n:'Lentila Timpului',pow:'rewind'},emitS:{n:'Emițător Micro',pow:'shrink'},emitG:{n:'Amplificator Titan',pow:'grow'},bow:{n:'Arcul Luminii',grip:1,pow:'arrow'},brace:{n:'Brățara Magnetică',pow:'gather'},core:{n:'Nucleul Solar',pow:'beam'},
+ claw:{n:'Gheara Umbrei',pow:'slice'},mask:{n:'Masca Haosului',pow:'chaos'},orb:{n:'Grenada Vid',pow:'well'},scepter:{n:'Sceptrul de Gheață',grip:1,pow:'ice'},vial:{n:'Fiola Acidă',pow:'acid'},torch:{n:'Toiagul de Foc',grip:1,pow:'burn'},drone:{n:'Drona Vânător',pow:'drone'},quake:{n:'Motorul Seismic',pow:'push'},
+ nblade:{n:'Lama nano',hit:'spark',c:0x8effc1,len:1.7,pow:'slice',nano:1},nshield:{n:'Scutul nano',pow:'push',nano:1},ncannon:{n:'Tunul nano',pow:'beam',nano:1}};
+
+/* --- arma din mana --- */
+const gear=[];let lastW='hammer',mouseT=-1e9;const toolOf=h=>gear.find(t=>t.h===h);
+function equip(id,h,call){const d=TOOLS[id];h??=hands.find(q=>q.d&&!toolOf(q)&&zen.h!==q)||hands.find(q=>q.d&&!toolOf(q))||null;const old=gear.find(t=>t.h===h);if(old)dropTool(old,true);if(d.throw)lastW=id;const o=build(SHAPE[id]());o.traverse(m=>m.frustumCulled=false);scene.add(o);const t={id,d,o,h,st:'in',t0:now_(),from:onZ(rnd(-.3,1.3)*W,-H*.4,-3),cool:now_()+900,call:call||d.throw};gear.push(t);if(h)h.used=true;tone(call?90:300,call?420:900,.6,'sine',.09);toast(d.n+'. '+(d.hint||(h?'Index + mare trage. ':'Click trage. ')+'Mic + mare ținut o lasă.'),4500);return t}
+function dropTool(t,quiet){scene.remove(t.o);t.o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});gear.splice(gear.indexOf(t),1);if(!quiet){puff(t.o.position,t.d.c??0x9fe8ff,30);tone(500,150,.25,'sine',.05)}}
+const callWeapon=h=>equip(lastW,h,true);
+function toolFrame(t){if(t.h){const f=handFrame(t.h);return{p:f.c.clone().addScaledVector(f.n,f.S*.12),q:t.d.grip?basis(f.v[5].clone().sub(f.v[17]),f.n):f.q,S:f.S}}return{p:onZ(mouse.x,mouse.y,SZ),q:eul(.1,0,t.d.grip?-.35:0),S:.34}}
+function hurl(t,x,y){const a=sW(t.o.position),d=t.d,first=near(x,y,H*.45),l=first?[first]:[];if(first&&d.multi)for(const o of alive().sort((u,v)=>at3(u).distanceTo(at3(first))-at3(v).distanceTo(at3(first))))if(l.length<d.multi&&!l.includes(o))l.push(o);t.st='fly';t.t0=now_();t.goals=l.length?l:[onZ(x,y,0)];t.marked=false;tone(200,700,.3,'triangle',.1)}
+function useTool(t,x,y){const n=now_();if(n<t.cool||t.st!=='hand')return;t.cool=n+350;if(t.d.throw)return hurl(t,x,y);const a=sW(t.o.localToWorld(new V3(0,Math.max(.6,t.d.len||.6),0))),p=near(x,y);const e=p?sW(at3(p)):{x,y};POW[t.d.pow](p,a,e);t.kick=n}
+function toolsFrame(dt,n){for(const t of[...gear]){if(t.h&&!hands.includes(t.h)){t.h=null}if(!t.h){const h=hands.find(q=>q.d&&!toolOf(q)&&zen.h!==q);if(h)t.h=h}
+  t.o.visible=!!t.h||!stream||n-mouseT<2500||t.st==='fly';if(!t.o.visible&&t.st==='hand')continue;const f=toolFrame(t),o=t.o,d=t.d;
+  if(t.st==='in'){const a=Math.min(1,(n-t.t0)/(t.call?700:380)),e=a*a*(3-2*a);o.position.lerpVectors(t.from,f.p,e);if(t.call){o.position.y+=Math.sin(e*Math.PI)*.5;o.quaternion.copy(f.q).multiply(new Q4().setFromAxisAngle(Z,(1-e)*16));o.scale.setScalar(f.S)}else{o.quaternion.copy(f.q);o.scale.setScalar(f.S*Math.max(.01,e))}
+   if(a>=1){t.st='hand';t.cool=n+350;if(t.call){const s=sW(o.position);shake(9);ring(s,d.c,H*.25);bolt({x:s.x+rnd(-80,80),y:-10},s,d.c,380);tone(160,45,.35,'square',.09)}}continue}
+  if(t.st==='fly'){const goal=t.goals[0],w=goal?.isVector3?goal:goal&&parts.includes(goal)?at3(goal):null,sp=9*dt;o.rotateZ(dt*22);if(!w){t.goals.shift();if(!t.goals.length){t.st='in';t.t0=n;t.call=true;t.from=o.position.clone()}continue}
+   const v=w.clone().sub(o.position),L=v.length();o.position.addScaledVector(v.normalize(),Math.min(sp,L));const s=sW(o.position),q=pick(s.x,s.y,14)||(L<sp+.15&&!goal.isVector3?goal:null);if(q)strike(t,q,s);if(L<=sp+.15||n-t.t0>2600)t.goals.shift();if(n-t.t0>2600)t.goals=[];continue}
+  o.position.copy(f.p);o.quaternion.copy(f.q);o.scale.setScalar(f.S*(1+.12*Math.max(0,1-(n-(t.kick||0))/180)));
+  /* lovitura directa si aruncarea dintr-un gest rapid */if(d.hit){const s=sW(o.localToWorld(new V3(0,d.len,0))),v=t.ls?Math.hypot(s.x-t.ls.x,s.y-t.ls.y)/dt/H:0;t.ls=s;t.sp=(t.sp||0)*.6+v*.4;if(t.sp>.6&&n>t.cool){const q=pick(s.x,s.y,22);if(q){t.marked=false;strike(t,q,s);t.cool=n+160}else if(d.throw&&t.h){const V=t.h.v,k=Math.hypot(V.kx,V.ky)*1000/H;if(k>1.7){t.cool=n+700;hurl(t,s.x+V.kx*260,s.y+V.ky*260)}}}}}}
+function strike(t,p,s){if(!t.marked){mark();t.marked=true}if(t.d.c)ring(s,t.d.c,H*.16,350);if(t.d.storm)bolt({x:s.x+rnd(-60,60),y:-10},s,t.d.c);if(t.id==='hammer')bolt({x:s.x+rnd(-140,140),y:s.y-H*.3},s);shake(7,200);wipe(p,t.d.hit,false)}
+
+/* --- manusa cu placi, folosita la costume si la cristale --- */
+function glove(A,B,cuff=true){const o=new THREE.Group,l=[];const add=(geo,mat,place)=>{const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;o.add(m);l.push([m,place])},on=(x,y,z)=>(m,f)=>{m.position.copy(f.v[0]).add(new V3(x,y,z).multiplyScalar(f.S).applyQuaternion(f.q));m.quaternion.copy(f.q);m.scale.setScalar(f.S)};
+ if(cuff){add(cyl(.42,.75,0,0,0,0,.56,6).rotateX(Math.PI).scale(1,1,.75),A,on(0,-.5,0));for(const x of[-.3,0,.3])add(poly([[x-.09,-.2],[x+.09,-.2],[x,.34]],.06),B,on(0,-.62,-.36))}
+ add(plate([[-.36,.05],[.36,.05],[.47,.5],[.38,.95],[-.38,.95],[-.47,.5]],.1),A,on(0,0,-.1));add(new G.TorusGeometry(.24,.035,6,6),B,on(0,.5,-.2));
+ const seg=new THREE.CylinderGeometry(.42,.5,1,6),band=new THREE.TorusGeometry(.5,.07,6,6).rotateX(H9);
+ [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]].forEach((c,i)=>{const r=[.27,.24,.25,.24,.2][i];for(let j=0;j<3;j++){const a=c[j],b=c[j+1],w=r*(1-j*.1),place=k=>(m,f)=>{const d=f.v[b].clone().sub(f.v[a]);m.position.copy(f.v[a]).addScaledVector(d,k?.08:.54);m.quaternion.copy(basis(d,f.n));m.scale.set(f.S*w,k?f.S*w:Math.max(.001,d.length()*.88),f.S*w)};add(seg,A,place(0));add(band,B,place(1))}});
+ scene.add(o);return{o,set(f){for(const[m,p]of l)p(m,f)}}}
+
+/* --- cele sase cristale --- */
+const CR=[['Jar',0xff6b57,'burn'],['Brumă',0xdff6ff,'ice'],['Ecou',0xb6f23c,'clone'],['Plutire',0xff5fc4,'lift'],['Prismă',0x1fd6b5,'recolor'],['Miez',0xc98a4b,'gather']];
+const zen={on:false,h:null,side:0,gl:null,cr:null,f:null,hold:0};
+function zenToggle(){zen.on=!zen.on;if(zen.on&&!zen.gl){zen.gl=glove(finish(0x4a5068,'steel'),finish(0xa9b3c4,'etch'));zen.sock=CR.map((_,i)=>{const o=new THREE.Group,m=std(0xb9c3d6,{metalness:.9,roughness:.25}),k=std(0x14161f);o.add(new THREE.Mesh(new G.TorusGeometry(1.22,.16,8,i===4?6:8),m),new THREE.Mesh(new G.CylinderGeometry(1.15,1.3,.3,i===4?6:8).rotateX(H9).translate(0,0,.25),k));for(let j=0;j<4;j++){const a=j*H9+.785,c=new THREE.Mesh(box(.2,.42,.3),m);c.position.set(Math.cos(a)*1.12,Math.sin(a)*1.12,-.12);c.rotation.z=a-H9;o.add(c)}o.traverse(q=>q.frustumCulled=false);scene.add(o);return o});zen.cr=CR.map(([n,c,p],i)=>{const m=new THREE.Mesh(gem(i,1),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.7,roughness:.15,metalness:.1,flatShading:i!==4})),s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));s.scale.setScalar(5);m.add(s);scene.add(m);return{n,c,p,m,slot:null,held:null,pos:new V3(0,3,SZ)}})}
+ zen.gl.o.visible=zen.on;zen.sock.forEach(o=>o.visible=zen.on);zen.cr.forEach(c=>{c.m.visible=zen.on;if(!zen.on)c.slot=null});zen.h=null;zen.side=0;toast(zen.on?'Prinde cristalele pe rând și lasă-le pe mănușă. Apoi pocnește din degete.':'Mănușa e scoasă',5000);tone(zen.on?200:700,zen.on?800:200,.5,'sine',.07)}
+let glowT;function glowTex(){if(glowT)return glowT;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),z=x.createRadialGradient(32,32,1,32,32,32);z.addColorStop(0,'#fff');z.addColorStop(.3,'#ffffff60');z.addColorStop(1,'#fff0');x.fillStyle=z;x.fillRect(0,0,64,64);return glowT=new THREE.CanvasTexture(c)}
+/* locul fiecarui cristal: X de-a latul, Y spre varf, Z in palma. Fata slefuita priveste in afara, pe dosul mainii */
+const slotF=i=>{const f=zen.f;if(i<4){const a=f.v[5+i*4],d=f.v[6+i*4].clone().sub(a).normalize().multiplyScalar(.45).add(f.up.clone().normalize().multiplyScalar(.55)),q=basis(d,f.n);return{p:a.clone().add(new V3(0,-.02,-.2).multiplyScalar(f.S).applyQuaternion(q)),q,s:f.S*[.1,.11,.1,.09][i]}}const tilt=i===5?f.q.clone().multiply(eul(-.18,0)):f.q;return{p:f.v[0].clone().add(new V3(0,i===4?.5:-.34,i===4?-.19:-.4).multiplyScalar(f.S).applyQuaternion(f.q)),q:tilt,s:f.S*(i===4?.17:.11)}};
+const slotAt=i=>slotF(i).p,oldSlot=i=>{const f=zen.f;return i<4?f.v[[5,9,13,17][i]].clone().addScaledVector(f.n,-f.S*.24):f.v[0].clone().add(new V3(0,i===4?.5:-.12,-.32).multiplyScalar(f.S).applyQuaternion(f.q))};
+function crystalGrab(x,y){if(!zen.on||!zen.f)return null;let b=null,d=46;for(const c of zen.cr){const s=sW(c.pos),k=Math.hypot(s.x-x,s.y-y);if(k<d){d=k;b=c}}if(!b)return null;if(b.slot!==null){b.slot=null;puff(b.pos,b.c,30);tone(900,300,.3,'sine',.08)}b.held={x,y};
+ return{t:b.n,move(nx,ny){b.held={x:nx,y:ny}},end(){const p=b.held;b.held=null;let s=null,e=78;for(let i=0;i<6;i++){if(zen.cr.some(c=>c.slot===i))continue;const q=sW(slotAt(i)),k=Math.hypot(q.x-p.x,q.y-p.y);if(k<e){e=k;s=i}}if(s===null)return;b.slot=s;const q=sW(slotAt(s)),n=zen.cr.filter(c=>c.slot!==null).length;flash(q,b.c,H*.5,700);ring(q,b.c);puff(slotAt(s),b.c,70,2);tone(220*1.19**n,440*1.19**n,.7,'triangle',.11);shake(5);if(n===6){later(500,()=>{zen.cr.forEach((c,i)=>later(i*90,()=>{bolt(sW(c.pos),sW(slotAt(4)),c.c,600)}));shake(14,900);tone(60,240,1.4,'sawtooth',.08)});toast('Toate cele șase cristale. Pocnește din degete.',5000)}else toast(b.n+' montat ('+n+' din 6)',1800)}}}
+let snapCool=0;function doSnap(){const n=now_();if(n<snapCool)return;snapCool=n+1500;const on=zen.on?zen.cr.filter(c=>c.slot!==null):[],s=zen.f?sW(zen.f.v[12]):{x:W/2,y:H/2};tone(2600,700,.05,'square',.16);tone(300,80,.12,'triangle',.12,.02);if(!zen.on)return;if(!on.length){puff(zen.f.v[12],0xffffff,20);return toast('Montează cel puțin un cristal',1800)}
+ if(on.length===6){flash(s,0xffffff,W*1.2,1300);shake(18,900);tone(50,28,2.2,'sine',.2,.1);const l=alive();if(l.length)mark();l.sort(()=>Math.random()-.5).forEach((p,i)=>later(700+i*Math.min(180,2200/l.length),()=>{KIND.prism.c=CR[i%6][1];const e=parts.includes(p)&&sW(at3(p));if(e){beam(sW(slotAt(i%6)),e,CR[i%6][1],350);ring(e,CR[i%6][1],H*.15)}wipe(p,'prism',false)}));toast('„Înapoi” readuce tot.',4000);return}
+ on.forEach((c,i)=>later(i*350,()=>{flash(s,c.c,H*.5,500);if(c.p==='lift'){mark();lift()}else{const p=sel&&parts.includes(sel)?sel:alive()[0],e=p?sW(at3(p)):{x:W/2,y:H/2};POW[c.p](p,s,e)}}))}
+const backView=f=>{const q=new Q4().setFromAxisAngle(Y,Math.PI),c=f.c.clone();f.v.forEach(p=>p.sub(c).applyQuaternion(q).add(c));f.q.premultiply(q);f.n.applyQuaternion(q);f.up.applyQuaternion(q);return f};
+function zenFrame(n,dt){if(!zen.on)return;if(zen.h&&!hands.includes(zen.h))zen.h=null;if(!zen.h){const h=hands.find(q=>q.d&&!q.pin&&!toolOf(q)&&(!zen.side||Math.sign(q.side)===zen.side));if(h&&!zen.cr.some(c=>c.held)){zen.h=h;zen.side=Math.sign(h.side)}}
+ const rf=zen.h?handFrame(zen.h):backView(restFrame(1,n));zen.f=rf;zen.gl.set(rf);const h=zen.h;
+ if(h&&h.sr&&n-h.sr<280&&h.w&&D3(h.w[12],h.w[0])<D3(h.w[9],h.w[0])*1.25){h.sr=0;doSnap()}
+ zen.sock.forEach((o,i)=>{const s=slotF(i);o.position.copy(s.p);o.quaternion.copy(s.q);o.scale.setScalar(s.s)});const nm=zen.cr.filter(c=>c.slot!==null).length;zen.cr.forEach((c,i)=>{const w=Math.min(W*.1,95),t=c.held?onZ(c.held.x,c.held.y,SZ+.3):c.slot!==null?slotAt(c.slot):onZ(W/2+(i-2.5)*w,H*.17+Math.sin(n/600+i)*7,SZ);c.pos.lerp(t,1-Math.exp(-dt*(c.held||c.slot!==null?26:9)));c.m.position.copy(c.pos);const sf=c.slot!==null&&!c.held?slotF(c.slot):null;c.near=sf?Math.min(1,(c.near||0)+dt*2.6):0;if(sf){if(c.near>=1){c.pos.copy(sf.p);c.m.position.copy(sf.p);c.m.quaternion.copy(sf.q)}else c.m.quaternion.slerp(sf.q,c.near)}else c.m.quaternion.slerp(eul(n/1400+i,n/900),Math.min(1,dt*8));const sc=sf?sf.s:.075,k=c.near>=1?1:Math.min(1,dt*10);c.m.scale.x+=(sc-c.m.scale.x)*k;c.m.scale.y+=(sc-c.m.scale.y)*k;c.m.scale.z+=(sc*(sf?.62:1)-c.m.scale.z)*k;c.m.material.emissiveIntensity=.7+(c.slot!==null?.25*nm/2*(1+Math.sin(n/160+i)):0)})}
+
+/* ================= corpul: costume si accesorii ================= */
+const body={raw:null,L:null,t:-1e9,asked:false},wearOn=new Map;const suit={k:null,st:'off',t0:0,sentry:false,visor:true,set:{}};
+const needBody=()=>!!suit.k||wearOn.size>0;
+function onBody(l){const kk=(vid.videoWidth/vid.videoHeight)||1.6;if(Math.abs(l[11].y-l[12].y)>Math.abs(l[11].x-l[12].x)*kk*1.3||l[11].visibility<.5||l[12].visibility<.5)return;const n=now_(),dt=Math.min(.15,Math.max(.008,(n-body.t)/1000)),old=n-body.t<400?body.raw:null;if(!old)body.fl=l.map(()=>[new Euro,new Euro]);body.raw=l.map((q,i)=>{const x=body.fl[i][0].f(q.x*1100,dt)/1100,y=body.fl[i][1].f(q.y*750,dt)/750,o=old?.[i],k=dt*1000;return{x,y,visibility:q.visibility,vx:o?o.vx*.5+.5*(x-o.x)/k:0,vy:o?o.vy*.5+.5*(y-o.y)/k:0}});body.t=n;body.ft=frameT||n;if(!body.L||body.L.length!==l.length||!old)body.L=body.raw.map(q=>({...q}))}
+function askBody(){if(worker&&!body.asked){body.asked=true;worker.postMessage('pose');toast('Se încarcă urmărirea corpului…',6000)}}
+const MAN={0:[0,1.62,.12],2:[-.05,1.67],5:[.05,1.67],7:[-.11,1.64],8:[.11,1.64],11:[-.27,1.32],12:[.27,1.32],13:[-.4,.98],14:[.4,.98],15:[-.43,.66],16:[.43,.66],23:[-.15,.72],24:[.15,.72],25:[-.18,.34],26:[.18,.34],27:[-.2,-.05],28:[.2,-.05]};
+const BZ=-2;
+/* oasele principale in scena. Fara camera, un manechin */
+function skeleton(n,man){const o=[];o.vis=[];if(man){o.man=true;const u=2*Math.tan(cam.fov*Math.PI/360)*(cam.position.z-BZ)*.44,x=suit.sentry?-u*.75:0;for(const i in MAN){const[a,b]=MAN[i];o[i]=new V3(a*u*1.05+x,(b-.8)*u+Math.sin(n/900)*.03,BZ);o.vis[i]=1}return o}
+ if(!body.L||n-body.t>900)return null;for(const i in MAN){const q=body.L[i],p=P(q);o[i]=onZ(p.x,p.y,BZ);o.vis[i]=q.visibility??1}return o}
+/* cadre locale: pozitie, rotatie, scara */
+function bodyFrames(s){const F={},sl=s[11],sr=s[12],mid=sl.clone().add(sr).multiplyScalar(.5),SW=Math.max(.05,sl.distanceTo(sr)),hv=s.vis[23]>.5&&s.vis[24]>.5,hip=hv?s[23].clone().add(s[24]).multiplyScalar(.5):null,ax=sr.clone().sub(sl).normalize(),down=hip?hip.clone().sub(mid):new V3(ax.y,-ax.x,0).multiplyScalar(SW*1.35),up=down.clone().normalize().negate(),qT_=basis(up,Z);F.SW=SW;F.mid=mid;const sy=clamp(down.length()/(SW*1.35),.6,1.6)*SW,wide=new V3(SW*1.18,sy,SW);
+ F.chest={p:mid,q:qT_,s:wide,ok:true};F.neck=F.belly={p:mid,q:qT_,s:wide,ok:true};F.hips={p:hip||mid.clone().add(down),q:qT_,s:new V3(SW,SW,SW),ok:hv};
+ const limb=(a,b,w,r=1)=>({p:s[a].clone().add(s[b]).multiplyScalar(.5),q:basis(s[a].clone().sub(s[b]),Z),s:new V3(w*SW*1.35,Math.max(.01,s[a].distanceTo(s[b])*r),w*SW*1.35),ok:s.vis[a]>.4&&s.vis[b]>.4});
+ for(const[k,i]of[['L',0],['R',1]]){F['shoulder'+k]={p:s[11+i],q:qT_.clone(),s:new V3((i?1:-1)*SW,SW,SW),ok:s.vis[11+i]>.4};F['arm'+k]=limb(11+i,13+i,.27,.86);F['fore'+k]=limb(13+i,15+i,.25,.92);F['thigh'+k]=limb(23+i,25+i,.36,.9);F['shin'+k]=limb(25+i,27+i,.3,.95);const jt=(j,r)=>({p:s[j],q:qT_,s:new V3(r*SW*1.3,r*SW*1.3,r*SW*1.3),ok:s.vis[j]>.4});F['elbow'+k]=jt(13+i,.22);F['knee'+k]=jt(25+i,.31);F['fist'+k]={...jt(15+i,.3),q:F['fore'+k].q,ok:!!s.man};F['boot'+k]=jt(27+i,.42)}
+ /* capul, din urechi, ochi si nas */const e=s[8].clone().sub(s[7]),E=Math.max(e.length(),SW*.48),c=s[7].clone().add(s[8]).multiplyScalar(.5),roll=Math.atan2(e.y,e.x),nose=s[0].clone().sub(c).applyAxisAngle(Z,-roll),yaw=Math.asin(clamp(nose.x/(E*.62),-.95,.95)),pit=clamp(-(nose.y+E*.12)/(E*.75),-.6,.6);F.head={p:c,q:new Q4().setFromAxisAngle(Z,roll).multiply(eul(pit,yaw)),s:new V3(E,E,E),ok:s.vis[0]>.4};return F}
+const nano={uC:{value:new V3},uR:{value:0},uG:{value:new THREE.Color(0x8effc1)}};
+/* placile nano cresc din piept spre margini */
+const nanoH={uC:{value:new V3},uR:{value:0},uG:nano.uG};
+function nanoMat(c,o,U=nano){const m=std(c,o);m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWn;').replace('#include <project_vertex>','#include <project_vertex>\nvWn=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWn;uniform vec3 uC,uG;uniform float uR;').replace('#include <dithering_fragment>','#include <dithering_fragment>\nfloat nd=distance(vWn.xy,uC.xy)+.09*sin(vWn.x*31.)*sin(vWn.y*27.)+.05*sin(vWn.x*77.+vWn.y*63.);if(nd>uR)discard;gl_FragColor.rgb=mix(gl_FragColor.rgb,uG,smoothstep(uR-.16,uR,nd));')};m.customProgramCacheKey=()=>'nano';return m}
+function makeSuit(k){const N=k==='nano',M=(c,o,U)=>{const m=N?nanoMat(c,o,U):std(c,o);m.bumpMap=tex('steel');m.bumpScale=.25;return m},A=M(N?0x343c60:0xe9e2d2,{metalness:N?.75:.35,roughness:.3}),B=M(N?0xe9e2d2:0xd0622b,{metalness:.5}),C=M(N?0x1a1d2b:0x33373d,{metalness:.6,roughness:.5}),gl=N?0x8effc1:0xffb84d,E=N?nanoMat(gl,{emissive:gl,emissiveIntensity:1}):lit3(gl),o=new THREE.Group,ps=[];
+ const piece=(key,l)=>{const q=new THREE.Group;for(const[geo,m]of l){const x=new THREE.Mesh(geo,m);x.frustumCulled=false;q.add(x)}o.add(q);ps.push({key,q,from:new V3,axis:new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),landed:false})};
+ const P2=(p,d,z,b=.015)=>plate(p,d,b).translate(0,0,z),mir=l=>[...l,...l.slice().reverse().map(([x,y])=>[-x,y])];
+ if(N){piece('chest',[[P2(mir([[0,.02],[.16,.12],[.5,.1],[.52,-.22],[.36,-.6]]),.2,0),A],[P2(mir([[0,-.12],[.2,.03],[.42,.02],[.4,-.2],[.14,-.36]]),.06,.14),B],[P2([[0,-.02],[.09,-.17],[0,-.36],[-.09,-.17]],.05,.2),E],...[-1,1].map(s=>[P2([[.2*s,-.4],[.4*s,-.27],[.35*s,-.55]],.03,.14),C])]);
+  piece('belly',[[P2(mir([[0,-.6],[.34,-.6],[.29,-1],[.31,-1.33]]),.16,-.02),C],...[0,1,2].map(i=>[P2(mir([[0,-.66-i*.2],[.2,-.62-i*.2],[.24,-.78-i*.2],[0,-.84-i*.2]]),.05,.1),i%2?B:A])]);
+  piece('hips',[[P2(mir([[0,.1],[.34,.12],[.4,-.12],[.12,-.36]]),.2,0),A],[P2([[0,.04],[.07,-.06],[0,-.2],[-.07,-.06]],.04,.13),E]])}
+ else{piece('chest',[[P2(mir([[0,.1],[.3,.14],[.54,.02],[.5,-.36],[.32,-.6]]),.24,0,.03),A],...[-1,1].map(s=>[P2([[.08*s,.02],[.42*s,-.02],[.4*s,-.24],[.08*s,-.2]],.08,.16),B]),...[0,1,2].map(i=>[box(.3-i*.07,.035,.05,0,-.3-i*.08,.17),E])]);
+  piece('belly',[[P2(mir([[0,-.6],[.32,-.6],[.32,-1.33]]),.18,-.02),C],...[0,1,2,3].map(i=>[box(.5-i*.03,.12,.1,0,-.7-i*.17,.08),i%2?C:A])]);
+  piece('hips',[[P2(mir([[0,.12],[.4,.12],[.42,-.1],[.14,-.34]]),.24,0,.03),A],...[-1,1].map(s=>[box(.12,.24,.2,s*.38,-.05,.05),B])])}
+const body3=()=>{for(const p of ps)if(['chest','belly','hips'].includes(p.key))p.q.children.forEach(m=>m.geometry=warp(m.geometry,v=>{const y=p.key==='hips'?-1.25:v.y;v.z+=(p.key==='hips'?0:-.62)*v.x*v.x+(p.key==='chest'?.09*Math.exp(-(((y+.16)/.2)**2))*(1-Math.exp(-((v.x/.07)**2))*.45):p.key==='belly'?.02*Math.cos((y+.65)*18):.03)},.1,.6))};
+ const add=(key,l)=>{const q=ps.find(p=>p.key===key).q;for(const[geo,m]of l){const x=new THREE.Mesh(geo,m);x.frustumCulled=false;q.add(x)}},both=f=>[-1,1].flatMap(f);
+ if(N){add('chest',[...both(s=>[[P2([[.13*s,-.1],[.4*s,-.03],[.39*s,-.05],[.13*s,-.13]],.02,.185,.004),E],[P2([[.24*s,-.2],[.38*s,-.13],[.36*s,-.2],[.2*s,-.29]],.02,.18,.005),A],[P2([[.44*s,.04],[.5*s,.02],[.49*s,-.24],[.43*s,-.17]],.05,.11,.008),C],[P2([[.03*s,.02],[.17*s,.13],[.13*s,.17],[.03*s,.08]],.07,.1,.01),B]]),[new G.TorusGeometry(.17,.012,6,4).scale(.72,1.25,1).translate(0,-.18,.24),B]]);add('belly',both(s=>[0,1,2,3].map(i=>[P2([[.22*s,-.64-i*.16],[.31*s,-.61-i*.16],[.29*s,-.7-i*.16],[.21*s,-.73-i*.16]],.04,.08,.008),i%2?A:B])))}
+ else{add('chest',[...both(s=>[...[0,1,2,3].map(i=>[cyl(.016,.03,s*(.13+i*.085),-.265,.17,[H9]),C]),...[0,1,2].map(i=>[box(.07,.014,.03,s*.44,-.3-i*.035,.13),C]),[box(.012,.3,.02,s*.25,-.11,.225),C],[P2([[.05*s,.09],[.2*s,.1],[.18*s,.17],[.05*s,.15]],.12,.08,.01),C]]),[box(.34,.02,.03,0,-.255,.175),C]]);add('belly',both(s=>[0,1,2].map(i=>[cyl(.03,.16,s*.29,-.74-i*.2,.07),B])));add('hips',[[box(.2,.08,.06,0,.03,.15),C],[box(.13,.03,.04,0,.03,.19),E]])}
+ for(const k of['L','R']){piece('shoulder'+k,N?[[new G.SphereGeometry(.17,20,12,0,6.3,0,1.9).scale(1.1,1,1).translate(.03,-.02,0),A],[P2([[-.04,.13],[.2,.1],[.24,-.06],[.02,.02]],.05,.14),B]]:[[box(.3,.22,.34,.06,.02),A],[box(.1,.1,.36,.16,.1),B],[cyl(.05,.05,.06,-.02,.18,[H9]),E]]);
+  const sides=N?16:6,lim=(top,bot,extra)=>[...[.46,.2,-.46].map(y=>[new G.TorusGeometry((top+bot)/2+(y>0?1:-1)*(top-bot)/2*Math.abs(y)*2+.015,.018,6,sides).rotateX(H9).scale(1,1.3,1).translate(0,y,0),C]),...[-1,1].map(s=>[box(.05,.62,.2,s*(top+bot)*.5,0,0),N?B:C]),...[-1,1].map(s=>[box(.035,.24,.05,s*.16,.24,(top+bot)*.48),E]),[box(.26,.5,.06,0,-.05,-(top+bot)*.49),B],[new G.CylinderGeometry(top,bot,1,sides),A],...extra];
+  piece('arm'+k,lim(.42,.36,[[new G.CylinderGeometry(.45,.43,.2,sides).translate(0,-.28,0),N?B:C]]));
+  piece('fore'+k,lim(.36,.44,[[new G.CylinderGeometry(.47,.5,.34,sides).translate(0,-.16,0),B],[box(.1,.5,.1,0,.02,.44),E]]));
+  piece('thigh'+k,lim(.48,.36,[[P2([[-.24,.4],[.24,.4],[.16,-.3],[-.16,-.3]],.1,.4,.02),N?A:B]]));
+  piece('shin'+k,lim(.4,.34,[[P2([[0,.52],[.26,.36],[.18,-.4],[-.18,-.4],[-.26,.36]],.12,.36,.02),B],[box(.08,.4,.06,0,-.05,.5),E]]))}
+ for(const k of['L','R']){piece('elbow'+k,[[new G.SphereGeometry(.5,18,12),C]]);piece('knee'+k,[[new G.SphereGeometry(.5,18,12),C],[P2([[-.3,.3],[.3,.3],[.2,-.35],[-.2,-.35]],.12,.45,.03),B]]);piece('fist'+k,[[new G.SphereGeometry(.34,24,16).scale(.95,1.05,.8).translate(0,-.3,0),A],[cyl(.34,.2,0,-.02,0,0,.3,24),B],...[0,1,2,3].flatMap(i=>[[new G.CapsuleGeometry(.082,.14,6,12).translate(-.24+i*.16,-.52,.2),A],[new G.CapsuleGeometry(.078,.12,6,12).rotateX(H9).translate(-.24+i*.16,-.62,.08),C],[new G.SphereGeometry(.07,12,8).translate(-.24+i*.16,-.4,.25),B]]),[new G.CapsuleGeometry(.085,.22,6,12).rotateZ(.9).translate(k==='L'?.2:-.2,-.36,.3),B]]);piece('boot'+k,[[cyl(.3,.5,0,.02,0,0,.36,24),A],[new G.SphereGeometry(.42,28,18,0,6.3,0,1.6).scale(.95,.95,1.45).translate(0,-.42,.22),A],[new G.SphereGeometry(.43,24,12,0,6.3,0,1.6).scale(.8,.62,.75).translate(0,-.41,.53),B],[new G.CylinderGeometry(.42,.44,.1,28).scale(1,1,1.45).translate(0,-.46,.22),C],[new G.TorusGeometry(.33,.03,8,28).rotateX(H9).translate(0,.12,0),B]])}
+ piece('neck',[[cyl(.13,.34,0,.17),C]]);
+ body3();
+ const skull=new G.SphereGeometry(.64,32,22).scale(.98,1.22,1.05).translate(0,.12,-.02);
+ const hA=N?nanoMat(0x343c60,{metalness:.75,roughness:.3},nanoH):A,hB=N?nanoMat(0xe9e2d2,{metalness:.5},nanoH):B,hC=N?nanoMat(0x1a1d2b,{metalness:.6,roughness:.4},nanoH):C,hE=N?nanoMat(gl,{emissive:gl,emissiveIntensity:1},nanoH):E;
+ piece('head',N?[[skull,hA],[new G.SphereGeometry(.67,32,10,.45,2.24,1.18,.5).scale(1,1.2,1.06).translate(0,.12,0),hC],[new G.SphereGeometry(.69,32,3,.62,1.9,1.36,.09).scale(1,1.2,1.06).translate(0,.12,0),hE],[P2([[-.3,-.52],[.3,-.52],[.2,-.22],[0,-.12],[-.2,-.22]],.08,.56),hB],...[-1,1].map(s=>[at(poly([[0,0],[.42,.62],[.1,.5]],.05),0,0,0,[0,-H9]).translate(s*.64,.2,.1),hB]),...[-1,1].flatMap(s=>[[cyl(.15,.07,s*.63,.06,0,[0,0,H9]),hB],[cyl(.08,.1,s*.64,.06,0,[0,0,H9]),hE],[P2([[.3*s,-.3],[.46*s,-.1],[.4*s,.02],[.24*s,-.14]],.05,.52),hC]]),[P2([[-.05,.35],[.05,.35],[.02,.86],[-.02,.86]],.05,.5),hB]]
+  :[[skull,A],[box(.95,.24,.3,0,.16,.52),C],...[-.26,0,.26].map(x=>[box(.17,.07,.05,x,.16,.69),E]),[box(.5,.3,.28,0,-.42,.45),B],[box(.14,.5,1.15,0,.74,-.02),B],...[-1,1].map(s=>[cyl(.2,.14,s*.66,.1,0,[0,0,H9]),C])]);
+ o.visible=false;scene.add(o);const gls=[0,1].map(()=>{const q=glove(A,B,false);q.o.visible=false;return q});return{o,ps,gls,N,gl}}
+function wearSuit(k){if(suit.k===k&&suit.st!=='out'){suit.st='out';suit.t0=now_();suit.sentry=false;tone(800,120,.7,'sine',.07);return}hideSuit();const q=suit.set[k]??=makeSuit(k);suit.k=k;suit.st='in';suit.t0=now_();suit.visor=true;suit.sentry=false;q.ps.forEach(p=>{p.landed=false;const a=rnd(0,6.28);p.from.set(Math.cos(a)*8,Math.sin(a)*5.5,rnd(-3,2.5))});askBody();if(q.N){tone(140,900,2,'sine',.08);for(let i=0;i<14;i++)tone(rnd(1200,3000),600,.04,'square',.015,i*.13)}toast(stream?(q.N?'Nanoparticulele cresc din piept. Stai cu umerii în cadru.':'Întinde brațele, vin bucățile.'):'Fără cameră, costumul stă pe un manechin',4500);later(2600,()=>{if(stream&&suit.k===k&&!body.L)toast('Nu îți văd umerii. Dă-te puțin mai în spate.',4000)})}
+function hideSuit(){if(suit.k){const q=suit.set[suit.k];q.o.visible=false;q.gls.forEach(x=>x.o.visible=false)}suit.k=null}
+const needSuit=f=>()=>suit.k&&suit.st==='in'?f(suit.set[suit.k]):toast('Pune întâi un costum');
+const sentry=needSuit(q=>{suit.sentry=!suit.sentry;suit.shot=now_()+1400;q.ps.forEach(p=>p.jump=now_());tone(200,600,.5,'triangle',.08);toast(suit.sentry?'Santinela trage singură în obiecte':'Costumul revine pe tine',2500)});
+const detonate=needSuit(q=>{mark();q.ps.forEach((p,i)=>later(i*45,()=>{if(p.q.visible){puff(p.q.position,q.gl,50,3,.9);p.q.visible=false}}));shake(20,900);tone(70,25,1.2,'sawtooth',.18);const c=q.ps[0].q.position.clone();later(300,()=>{flash(sW(c),q.gl,W);alive().forEach(o=>wipe(o,'fire',false))});later(760,hideSuit)});
+function bodyFrame(n,dt){if(body.L&&body.raw){body.L.forEach((q,i)=>{const r=body.raw[i],a=synced?1:1-Math.exp(-dt*45),e=Math.min(70,Math.max(0,(synced?frameT:n)-body.ft))*.8;q.x+=(r.x+r.vx*e-q.x)*a;q.y+=(r.y+r.vy*e-q.y)*a;q.visibility=r.visibility})}
+ if(needBody())askBody();const real=stream?skeleton(n):null;
+ for(const[k,w]of wearOn){const s=real||(!stream?skeleton(n,true):null),F=s&&bodyFrames(s),f=F?.[w.a];w.o.visible=!!f?.ok;if(!f?.ok)continue;const e=1-(1-Math.min(1,(n-w.t0)/600))**3;w.o.position.copy(f.p);w.o.quaternion.copy(f.q);w.o.scale.copy(f.s).multiplyScalar(e);if(w.a==='chest')w.o.scale.y=f.s.x*e;w.o.children.forEach(c=>{const u=c.userData;if(u.flap)c.rotation.y=u.flap*(.25+.22*Math.sin(n/420));if(u.spin)c.rotation.y=n/900})}
+ if(!suit.k)return;const q=suit.set[suit.k],s=suit.sentry||!stream?skeleton(n,true):real,el=n-suit.t0;if(!s){q.o.visible=false;q.gls.forEach(x=>x.o.visible=false);if(suit.st==='out'&&el>1500)hideSuit();return}q.o.visible=true;const F=bodyFrames(s);
+ if(q.N){nano.uC.value.copy(F.mid);const full=9;const hd=F.head,he=el-2700;nanoH.uC.value.copy(hd.p).add(new V3(0,-hd.s.x*.8,0));nanoH.uR.value=suit.st==='in'?(he<0?0:Math.min(9,(he/1000)**1.4*hd.s.x*2.2)):Math.max(0,(1-el/500)*hd.s.x*3);if(suit.st==='in'&&he>0&&!q.hs){q.hs=true;tone(500,1800,.6,'sine',.06)}if(el<200)q.hs=false;if(suit.st==='in'&&el<2600&&Math.random()<.5){const r=nano.uR.value,a=rnd(0,6.283);if(r<F.SW*2)puff(F.mid.clone().add(new V3(Math.cos(a)*r*.6,Math.sin(a)*r*.6-F.SW*.4,.3)),0x8effc1,5,.5,.4)}nano.uR.value=suit.st==='in'?Math.min(full,(el/1000)**1.7*F.SW*.95):Math.max(0,1-el/1300)**1.7*F.SW*3.4}
+ q.ps.forEach((p,i)=>{const f=F[p.key];let ok=f.ok&&!(p.key==='head'&&!suit.visor);p.q.visible=ok;if(!ok)return;p.q.position.copy(f.p);p.q.quaternion.copy(f.q);p.q.scale.copy(f.s);if(p.jump){const a=Math.min(1,(n-p.jump)/600);if(a<1)p.q.position.lerpVectors(p.last||f.p,f.p,a*a*(3-2*a));else p.jump=0}else p.last=p.q.position.clone();
+  if(!q.N){/* fiecare bucata zboara pe rand, casca ultima */const a=suit.st==='in'?clamp((el-i*125)/1000,0,1):1-clamp((el-(q.ps.length-1-i)*50)/700,0,1);p.q.visible=a>0;if(a<1&&a>0){const e=a*a*(3-2*a),t=p.q.position.clone();p.q.position.lerpVectors(p.from,t,e).add(new V3(Math.sin(a*9)*.35*(1-e),Math.sin(e*Math.PI)*.8,0));p.q.quaternion.multiply(new Q4().setFromAxisAngle(p.axis,(1-e)*9));if(Math.random()<.5)puff(p.q.position,q.gl,4,.5,.45)}else if(a>=1&&!p.landed&&suit.st==='in'){p.landed=true;puff(p.q.position,q.gl,24,1.6,.4);tone(190,70,.12,'square',.09);tone(1500,900,.06,'square',.03,.05);shake(4,120)}}});
+ q.gls.forEach((x,i)=>{const h=!suit.sentry&&hands[i],v=!!h?.d&&!donned(h)&&zen.h!==h&&(q.N?true:suit.st==='in'&&el>2600);x.o.visible=v;if(v)x.set(handFrame(h))});
+ if(suit.st==='out'&&el>(q.N?1300:1600))hideSuit();
+ if(suit.sentry&&n>suit.shot){suit.shot=n+850;const l=alive();if(l.length){const o=l[Math.random()*l.length|0];beam(sW(F.chest.p.clone().add(new V3(0,-F.SW*.2,0))),sW(at3(o)),q.gl);tone(1100,140,.25,'sawtooth',.07);wipe(o,'fire')}}}
+
+/* --- accesorii purtate prin camera --- */
+const WEAR={
+ glasses:['Ochelari Neon','head',()=>[[at(new G.TorusGeometry(.23,.035,8,6),-.27,.1,.62),0xff5fc4,1],[at(new G.TorusGeometry(.23,.035,8,6),.27,.1,.62),0x7ff0e0,1],[box(.1,.035,.035,0,.12,.62),0xf2f2ee],[box(.03,.05,.7,-.52,.12,.3),0xf2f2ee],[box(.03,.05,.7,.52,.12,.3),0xf2f2ee]]],
+ visor:['Vizor Tactic','head',()=>[[new G.CylinderGeometry(.62,.58,.3,24,1,true,-1.25,2.5).translate(0,.1,.04),0x24464f],[new G.CylinderGeometry(.635,.63,.05,24,1,true,-1.1,2.2).translate(0,.12,.04),0xf0a35e,1]]],
+ crown:['Coroană','head',()=>[[cyl(.5,.2,0,.68,0,0,.54,40),0xe0b95b],...Array.from({length:8},(_,i)=>[at(cyl(.1,.34,0,0,0,0,0,4),Math.cos(i*.785)*.5,.94,Math.sin(i*.785)*.5),0xe0b95b]),...Array.from({length:8},(_,i)=>[at(new G.OctahedronGeometry(.06),Math.cos(i*.785)*.54,.68,Math.sin(i*.785)*.54),i%2?0xff6b57:0x7ff0e0,1])]],
+ hat:['Joben','head',()=>[[cyl(.85,.05,0,.6),0x2b2f36],[cyl(.5,.85,0,1.02,0,0,.56),0x2b2f36],[cyl(.525,.13,0,.7),0xd0622b]]],
+ horns:['Coarne de Cristal','head',()=>[-1,1].flatMap(s=>[[at(cyl(.13,.55,0,0,0,0,.09),s*.42,.8,.1,[0,0,-s*.5]),0x5b4a86],[at(cyl(.09,.5,0,0,0,0,0),s*.52,1.22,.1,[0,0,s*.25]),0xc9b6ff,1]])],
+ halo:['Aură','head',()=>[[at(new G.TorusGeometry(.5,.045,10,50),0,1.12,0,[H9-.2]),0xffe59a,1]]],
+ phones:['Căști Audio','head',()=>[[at(new G.TorusGeometry(.7,.05,8,40,Math.PI),0,.12),0x2b2f36],...[-1,1].flatMap(s=>[[cyl(.24,.18,s*.68,.05,0,[0,0,H9]),0xe9e2d2],[cyl(.12,.2,s*.7,.05,0,[0,0,H9]),0x1fd6b5,1]])]],
+ wings:['Aripi de Lumină','chest',()=>[-1,1].flatMap(s=>[0,1,2,3].map(i=>[poly([[.4,0],[1.1,.75-i*.42],[2-i*.18,1-i*.55],[1.25,.42-i*.42]].map(([x,y])=>[x*s,y]),.02),i%2?0xc9b6ff:0x7ff0e0,1,s]))],
+ pads:['Umeraje','chest',()=>[-1,1].flatMap(s=>[[at(new G.SphereGeometry(.24,20,10,0,6.3,0,1.7),s*.52,.02),0x46607a],...[0,1,2].map(i=>[at(cyl(.05,.24,0,0,0,0,0),s*(.42+i*.12),.27-i*.05,0,[0,0,-s*(i*.35)]),0xc97b4a])])],
+ jet:['Rucsac cu Jet','chest',()=>[-1,1].flatMap(s=>[[cyl(.13,.7,s*.72,-.1),0xe9e2d2],[cyl(.13,.2,s*.72,.35,0,0,0),0xd0622b],[cyl(0,.5,s*.72,-.72,0,0,.1),0xffb84d,1]])]};
+function wearItem(k){if(wearOn.has(k)){scene.remove(wearOn.get(k).o);wearOn.delete(k);return toast(WEAR[k][0]+' scos',1200)}const[n,a,f]=WEAR[k],l=f(),o=build(l);l.forEach((q,i)=>{if(q[3])o.children[i].userData.flap=q[3];o.children[i].frustumCulled=false});if(k==='halo')o.children[0].userData.spin=1;o.visible=false;scene.add(o);wearOn.set(k,{o,a,t0:now_()});askBody();tone(500,1000,.2,'sine',.06);toast(n+(stream?'. Stai cu fața și umerii în cadru.':' pe manechin. Cu camera pornită stă pe tine.'),2500)}
+/* --- obiecte solide puse in camera ta, cu umbra --- */
+const REAL={Robot:()=>[[box(.7,.7,.5,0,.1),0xe9e2d2],[box(.5,.4,.42,0,.72),0x46607a],[box(.32,.1,.03,0,.74,.22),0x7ff0e0],[cyl(.09,.5,-.2,-.48),0x33373d],[cyl(.09,.5,.2,-.48),0x33373d],[cyl(.07,.6,-.45,.05),0xd0622b],[cyl(.07,.6,.45,.05),0xd0622b]],
+ Rachetă:()=>[[cyl(.28,1.1),0xf2f2ee],[cyl(.28,.5,0,.8,0,0,0),0xd0622b],[cyl(.2,.15,0,-.62,0,0,.14),0x33373d],...[0,1,2].map(i=>[poly([[.26,-.5],[.58,-.75],[.26,-.1]],.05).rotateY(i*2.094),0xd0622b]),[at(new G.TorusGeometry(.11,.03,8,24),0,.2,.27),0x46607a]],
+ Plantă:()=>[[cyl(.22,.4,0,-.5,0,0,.3),0xb8653a],...Array.from({length:9},(_,i)=>[at(new G.SphereGeometry(.2,12,8).scale(.35,1.5,.16).translate(0,.3,0),0,-.28,0,[.55+(i%3)*.12,0,0]).rotateY(i*.7),i%2?0x3f8f4f:0x5fae62])],
+ Trofeu:()=>[[at(lathe([[0,0],[.12,0],[.36,.5],[.33,.5],[.1,.05],[0,.05]]),0,0),0xe0b95b],[cyl(.05,.3,0,-.15),0xe0b95b],[box(.42,.16,.42,0,-.36),0x33373d],...[-1,1].map(s=>[at(new G.TorusGeometry(.14,.03,8,24),s*.38,.3),0xe0b95b])],
+ Cufăr:()=>[[box(1,.5,.6),0x7a5138],[at(new G.CylinderGeometry(.3,.3,1,24,1,false,0,Math.PI),0,.25,0,[0,0,H9]),0x8d6244],[box(.08,.56,.64,-.35),0xe0b95b],[box(.08,.56,.64,.35),0xe0b95b],[box(.16,.2,.06,0,.2,.32),0xe0b95b]],
+ OZN:()=>[[at(lathe([[0,-.12],[.4,-.1],[.8,0],[.4,.12],[0,.14]]),0,0),0xb9c0c4],[at(new G.SphereGeometry(.34,24,12,0,6.3,0,1.57),0,.1),0x7ff0e0],...Array.from({length:8},(_,i)=>[at(new G.SphereGeometry(.05,10,8),Math.cos(i*.785)*.62,-.05,Math.sin(i*.785)*.62),0xffb84d])],
+ Minge:()=>[[new G.SphereGeometry(.5,32,20),0xd0622b],[new G.TorusGeometry(.5,.015,6,60),0x2b2f36],[new G.TorusGeometry(.5,.015,6,60).rotateY(H9),0x2b2f36],[new G.TorusGeometry(.5,.015,6,60).rotateX(H9),0x2b2f36]],
+ Lanternă:()=>[[box(.5,.08,.5,0,-.45),0x33373d],[box(.5,.08,.5,0,.35),0x33373d],...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[box(.05,.75,.05,x*.21,-.05,z*.21),0x33373d]),[cyl(.13,.45,0,-.15),0xffd27a],[cyl(.3,.2,0,.48,0,[0,.785],0,4),0x33373d]]};
+function placeReal(k){const l=REAL[k]();mark();const grp=Date.now(),at0=toLocal(W*(document.body.classList.contains('nopanel')?.8:.2),H*.62);let p;const u=.55/Math.max(.05,pivot.scale.x);for(const[geo,color]of l){const c=center(geo);p=mk({geo,color,alpha:1,group:grp,solid:true,pos:c.multiplyScalar(u).add(at0),quat:new Q4,scale:new V3(u,u,u)})}select(p);save();toast(k+' e în camera ta. Mută-l cu index + mare.',2500)}
+const shadows=new Map;function shadowFrame(){const seen=new Set;for(const p of parts)if(p.solid){const key=p.group||'p'+p.id;if(seen.has(key))continue;seen.add(key);const b=new THREE.Box3;mates(p).forEach(o=>b.expandByObject(o.m));let m=shadows.get(key);if(!m){m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-H9),new THREE.MeshBasicMaterial({map:glowTex(),color:0,transparent:true,opacity:.75,depthWrite:false}));m.renderOrder=-1;scene.add(m);shadows.set(key,m)}const s=b.getSize(new V3),c=b.getCenter(new V3);m.position.set(c.x,b.min.y-.01,c.z);m.rotation.x=.28;m.scale.set(s.x*1.9,1,Math.max(s.z,s.x*.6)*1.9)}for(const[k,m]of shadows)if(!seen.has(k)){scene.remove(m);m.geometry.dispose();m.material.dispose();shadows.delete(k)}}
+
+/* --- categoriile noi: al patrulea camp e actiunea --- */
+const mg_=(f)=>()=>merge(f().map(q=>q[0])),card=id=>[TOOLS[id].n,SHAPE[id]().at(-1)[1],mg_(SHAPE[id]),h=>equip(id,h)];
+const suitGeo=N=>()=>{const q=suit.set[N]??=makeSuit(N),h=q.ps.find(p=>p.key==='head').q;return merge(h.children.map(m=>m.geometry.clone()))};
+Object.assign(GAL,{
+ 'Mănuși Iron Man':[['Cheamă mănușile',0xd0622b,()=>merge([box(.6,.5,.25),...[-.22,-.07,.08,.23].map(x=>box(.12,.45,.14,x,.45))]),()=>{if(!armOn)armToggle();suitToggle();paint()}],['Metal / hologramă',0xe4dccb,()=>new G.OctahedronGeometry(.55),()=>{act.forge();paint()}]],
+ 'Infinity Gauntlet':[['Mănușa cu Cristale',0x9aa5c4,()=>merge([hexp(.5,.2),...[0,1,2,3,4,5].map(i=>at(gem(i,.14),Math.cos(i*1.047)*.75,Math.sin(i*1.047)*.75))]),zenToggle],['Pocnește',0xffe59a,()=>new G.TorusKnotGeometry(.4,.1,80,10),()=>doSnap()]],
+ 'În camera mea':Object.keys(REAL).map(k=>[k,REAL[k]()[0][1],mg_(REAL[k]),()=>placeReal(k)])});
+/* --- legaturi cu gesturile si mouse-ul --- */
+function heroStart(h,n){const t=toolOf(h);if(t){h.used=true;if(n==='index')useTool(t,h.x,h.y);return true}if(n==='middle'&&zen.on&&zen.h===h){h.used=true;h.snap=true;return true}return false}
+const crystalNear=e=>zen.on&&zen.cr.some(c=>{const s=sW(c.pos);return Math.hypot(s.x-e.clientX,s.y-e.clientY)<46});
+function heroDown(e){const t=gear.find(t=>!t.h);if(!t||e.shiftKey||e.altKey)return false;if(e.button===2){dropTool(t);return true}mouse={x:e.clientX,y:e.clientY};useTool(t,e.clientX,e.clientY);return true}
+function heroFrame(dt){const n=now_();for(let i=tasks.length;i--;){const t=tasks[i],k=Math.min(1,(n-t.t0)/t.dur);t.step?.(k,dt);if(k>=1){tasks.splice(i,1);t.end?.()}}
+ for(let i=bursts.length;i--;){const b=bursts[i],a=b.m.geometry.attributes.position;b.t+=dt;b.vel.forEach((v,j)=>{v.y+=b.g*dt;a.array[j*3]+=v.x*dt;a.array[j*3+1]+=v.y*dt;a.array[j*3+2]+=v.z*dt});a.needsUpdate=true;b.m.material.opacity=Math.max(0,1-b.t/b.life);if(b.t>b.life){scene.remove(b.m);b.m.geometry.dispose();b.m.material.dispose();bursts.splice(i,1)}}
+ toolsFrame(dt,n);zenFrame(n,dt);bodyFrame(n,dt);shadowFrame()}
+function heroHud(n){for(let i=fxs.length;i--;){const f=fxs[i],k=(n-f.t0)/f.dur;if(k>=1){fxs.splice(i,1);continue}g.save();f.draw(Math.max(0,k));g.restore()}if(zen.on)for(const c of zen.cr)if(c.slot===null){const s=sW(c.pos);label(c.n,s.x-18,s.y+46)}}
+
+
+
+/* ================= cos de baschet: arunci obiectul ca sa-l stergi =================
+   Coșul apare în direcția aruncării, obiectul zboară în arc și intră. „Înapoi” îl aduce la loc. */
+const THROW=1.15,mtrail=[],hoop={busy:null,score:0,streak:0,net:0,netT:0,gone:null};
+function aim(from,v){const sp=Math.hypot(v.x,v.y)||1,u={x:v.x/sp,y:v.y/sp},L=clamp(sp*1000/H*.3*H,.3*H,.62*H),m=80;
+ let x=clamp(from.x+u.x*L,m,W-m),y=clamp(from.y+u.y*L,m+70,H-m);
+ /* nu peste panou: îl mut la cea mai apropiată margine liberă a panoului */
+ const r=$('unit').getBoundingClientRect(),pad=70;if(r.width&&!document.body.classList.contains('nopanel')&&x>r.left-pad&&x<r.right+pad&&y>r.top-pad-60&&y<r.bottom+pad){
+  const o=[{x:r.left-pad,y},{x:r.right+pad,y},{x,y:r.top-pad-60},{x,y:r.bottom+pad+60}].filter(q=>q.x>=m&&q.x<=W-m&&q.y>=m+70&&q.y<=H-m);
+  if(o.length){const b=o.sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y))[0];x=b.x;y=b.y}}
+ return{x,y}}
+function hoopDraw(x,y,s,a,net){g.save();g.globalAlpha=a;g.translate(x,y);g.scale(s,s);g.strokeStyle=HOT;
+ g.fillStyle=HOT;g.lineWidth=2;g.beginPath();g.roundRect(-48,-84,96,64,6);g.globalAlpha=a*.12;g.fill();g.globalAlpha=a;g.stroke();g.beginPath();g.roundRect(-17,-50,34,24,2);g.stroke();
+ g.beginPath();g.moveTo(0,-20);g.lineTo(0,-6);g.stroke();
+ g.lineWidth=1.3;g.globalAlpha=a*.85;const w=t=>Math.sin(now_()/45+t)*net*7;
+ for(let i=0;i<=8;i++){const t=i/8*Math.PI,x1=Math.cos(t)*30,y1=Math.sin(t)*8,x2=Math.cos(t)*17+w(i),y2=46+net*8;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+ for(const r of[.33,.66]){g.beginPath();for(let i=0;i<=16;i++){const t=i/16*Math.PI;g[i?'lineTo':'moveTo'](Math.cos(t)*(30-13*r)+w(i)*r,Math.sin(t)*8*(1-r)+46*r+net*8*r+(i%2?3:-3))}g.stroke()}
+ g.globalAlpha=a*.25;g.lineWidth=11;g.beginPath();g.ellipse(0,0,30,8,0,0,7);g.stroke();g.globalAlpha=a;g.lineWidth=4;g.stroke();g.restore()}
+function hoopHud(n){const b=hoop.busy||hoop.gone;if(!b)return;hoop.net*=.93;
+ let a=1,s=1;const e=n-b.t0;if(hoop.busy){const k=Math.min(1,e/180);s=.6+.4*(1-(1-k)**3);a=k}else{const k=(n-b.end)/500;if(k>=1){hoop.gone=null;return}a=1-k}
+ hoopDraw(b.x,b.y,s,a,hoop.net)}
+function dunk(p,to,opt={}){if(!parts.includes(p))return;const set=mates(p),c0=at3(p),z=c0.z,s0=sW(c0),hx=to.x,hy=to.y;
+ const box=new THREE.Box3;set.forEach(o=>{snapNow(o);box.expandByObject(o.m)});const r=box.getSize(new V3).length()/2||.5,ppu=H/(2*Math.tan(cam.fov*Math.PI/360)*(cam.position.z-z)),fit=clamp(26/(r*ppu),.04,1);
+ const ms=set.map(o=>{const m=new THREE.Mesh(o.geo,material(o.color,.99));o.m.matrixWorld.decompose(m.position,m.quaternion,m.scale);scene.add(m);return{m,off:m.position.clone().sub(c0),sc:m.scale.clone()}});
+ set.forEach(rm);if(sel&&!parts.includes(sel))select(null);save();
+ const dist=Math.hypot(hx-s0.x,hy-s0.y),pts=dist>.45*H?3:2,T=clamp(dist/H*760,300,760),rim=dist>.2*H&&Math.random()<.28,RB=rim?300:0,DROP=380,t0=now_();
+ const top={x:hx,y:hy-14},ctl={x:(s0.x+top.x)/2,y:Math.min(s0.y,top.y)-dist*.38-50},ax=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),spin=rnd(6,11);
+ hoop.busy={x:hx,y:hy,t0};hoop.gone=null;tone(240,620,.28,'sine',.05);let last=t0,hit=false,sw=false;
+ const place=(x,y,f)=>{const w=onZ(x,y,z);for(const q of ms){q.m.position.copy(w).addScaledVector(q.off,f);q.m.scale.copy(q.sc).multiplyScalar(f)}};
+ task(T+RB+DROP,()=>{const n=now_(),e=n-t0,dt=(n-last)/1000;last=n;const rq=new Q4().setFromAxisAngle(ax,spin*dt);ms.forEach(q=>{q.m.quaternion.premultiply(rq);q.off.applyQuaternion(rq)});
+  if(e<T){const k=e/T,u=1-k;place(u*u*s0.x+2*u*k*ctl.x+k*k*top.x,u*u*s0.y+2*u*k*ctl.y+k*k*top.y,1+(fit-1)*Math.min(1,k*1.3))}
+  else if(e<T+RB){if(!hit){hit=true;tone(1250,1180,.18,'square',.05);hoop.net=.5;shake?.(4)}const k=(e-T)/RB;place(top.x+Math.sin(k*Math.PI*2)*14,top.y-Math.sin(k*Math.PI)*42,fit)}
+  else{if(!sw){sw=true;tone(1400,180,.32,'triangle',.07);setTimeout(()=>tone(700,90,.2,'sine',.05),60);hoop.net=1}const k=Math.min(1,(e-T-RB)/DROP);place(hx,top.y+k*68,fit*(1-.6*k));ms.forEach(q=>q.m.material.opacity=1-k*k)}},
+  ()=>{ms.forEach(q=>{scene.remove(q.m);q.m.material.dispose()});if(opt.game){GAME.score+=pts;GAME.made++}else hoop.score+=pts;hoop.streak=now_()-(hoop.lastScore||0)<8000?hoop.streak+1:1;hoop.lastScore=now_();
+   const b=hoop.busy;b.end=now_();hoop.gone=b;hoop.busy=null;const fire=hoop.streak>=3;
+   fx(1100,k=>{g.globalAlpha=1-k;g.font='800 '+(fire?40:32)+'px -apple-system,system-ui,sans-serif';g.fillStyle=HOT;g.shadowColor=HOT;g.shadowBlur=14;g.textAlign='center';g.fillText('+'+pts+(fire?' ÎN FOC!':''),b.x,b.y-100-k*50)});
+   if(fire)for(let i=0;i<3;i++)tone(600+i*300,900+i*300,.12,'square',.04,i*.09);
+   if(opt.game)hoop.gone=null;else toast(`Coș de ${pts} puncte! Scor: ${hoop.score}. „Înapoi” îl aduce la loc.`,2600)})}
+
+
+/* =====================================================================
+   JARVIS FINAL: funcțiile noi
+   ===================================================================== */
+const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const save1=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},load1=k=>{try{return localStorage.getItem(k)}catch{return null}};
+
+/* ---------- 1. degete recunoscute din exemple: kNN pe distanțe 3D, învățat pe mâna ta ---------- */
+const MLP=[0,1,2,4,5,6,8,9,10,12,13,14,16,17,18,20],MLW=[];
+for(let i=0;i<MLP.length;i++)for(let j=i+1;j<MLP.length;j++)MLW.push(MLP[i]===4||MLP[j]===4?1.7:[8,12,16,20].includes(MLP[i])&&[8,12,16,20].includes(MLP[j])?1.2:1);
+const MLD=MLW.length;
+const STEPS=[['none','Mâna relaxată, mișc-o liber, fără niciun gest'],['open','Palma deschisă, degetele depărtate'],['fist','Pumn strâns'],['p:index','Index lipit de degetul mare'],['p:middle','Mijlociu lipit de degetul mare'],['p:ring','Inelar lipit de degetul mare'],['p:pinky','Degetul mic lipit de degetul mare'],['peace','Semnul păcii'],['three','Trei degete în sus'],['thumb','Degetul mare în sus, restul strânse']];
+const MLN={none:'nimic',open:'palmă',fist:'pumn','p:index':'index + mare','p:middle':'mijlociu + mare','p:ring':'inelar + mare','p:pinky':'mic + mare',peace:'pace',three:'trei',thumb:'deget mare'};
+const ML={on:false,ready:false,step:0,phase:'',t0:0,rec:0,lastS:0,last:null,X:[],Y:[],mu:null,sd:null,Z:null,ZY:null,cache:new WeakMap,acc:null,worst:null,showT:0,testT:0,POSE:new Set(['open','fist','peace','three','thumb'])};
+function mlFeat(w){const s=Math.hypot(w[0].x-w[9].x,w[0].y-w[9].y,w[0].z-w[9].z)||.01,f=new Float32Array(MLD);let k=0;
+ for(let i=0;i<MLP.length;i++){const a=w[MLP[i]];for(let j=i+1;j<MLP.length;j++){const b=w[MLP[j]];f[k++]=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)/s}}return f}
+function mlFit(X,Y){const n=X.length,mu=new Float32Array(MLD),sd=new Float32Array(MLD);
+ for(const x of X)for(let d=0;d<MLD;d++)mu[d]+=x[d]/n;for(const x of X)for(let d=0;d<MLD;d++)sd[d]+=(x[d]-mu[d])**2/n;for(let d=0;d<MLD;d++)sd[d]=Math.sqrt(sd[d])+1e-3;
+ const Z=new Float32Array(n*MLD);X.forEach((x,i)=>{for(let d=0;d<MLD;d++)Z[i*MLD+d]=(x[d]-mu[d])/sd[d]*MLW[d]});return{mu,sd,Z,ZY:Y.slice()}}
+function mlPredict(m,f){const n=m.ZY.length,K=Math.min(7,n),bd=new Float32Array(K).fill(1e9),bi=new Int32Array(K).fill(-1),z=new Float32Array(MLD);
+ for(let d=0;d<MLD;d++)z[d]=(f[d]-m.mu[d])/m.sd[d]*MLW[d];
+ for(let i=0;i<n;i++){let s=0;const o=i*MLD;for(let d=0;d<MLD;d++){const e=m.Z[o+d]-z[d];s+=e*e;if(s>bd[K-1])break}if(s<bd[K-1]){let j=K-1;while(j>0&&bd[j-1]>s){bd[j]=bd[j-1];bi[j]=bi[j-1];j--}bd[j]=s;bi[j]=i}}
+ const v={};let tot=0;for(let j=0;j<K;j++){if(bi[j]<0)continue;const w=1/(Math.sqrt(bd[j])+.5);v[m.ZY[bi[j]]]=(v[m.ZY[bi[j]]]||0)+w;tot+=w}
+ let best='none',bw=0;for(const k in v)if(v[k]>bw){bw=v[k];best=k}return{label:best,conf:tot?bw/tot:0}}
+ML.cls=w=>{if(!ML.ready||!w)return null;let r=ML.cache.get(w);if(!r){r=mlPredict(ML,mlFeat(w));ML.cache.set(w,r)}return r};
+function mlUse(X,Y){const m=mlFit(X,Y);Object.assign(ML,m,{X,Y,ready:X.length>40,cache:new WeakMap})}
+function mlEval(X,Y){/* test cinstit: învață din primele 65% din fiecare gest, testează pe ultimele 35% (cadre nevăzute) */
+ const tr=[],ty=[],te=[],tey=[];for(const[c]of STEPS){const ix=Y.map((y,i)=>y===c?i:-1).filter(i=>i>=0),cut=Math.floor(ix.length*.65);ix.forEach((i,j)=>{if(j<cut){tr.push(X[i]);ty.push(c)}else{te.push(X[i]);tey.push(c)}})}
+ if(!te.length||!tr.length)return{acc:0,worst:null};const m=mlFit(tr,ty),bad={},cnt={};let ok=0;
+ te.forEach((x,i)=>{const p=mlPredict(m,x).label;cnt[tey[i]]=(cnt[tey[i]]||0)+1;if(p===tey[i])ok++;else bad[tey[i]]=(bad[tey[i]]||0)+1});
+ let worst=null,wr=0;for(const c in bad){const r=bad[c]/cnt[c];if(r>wr){wr=r;worst=c}}return{acc:ok/te.length,worst:wr>.08?worst:null}}
+function mlSave(){try{localStorage.setItem('jarvis-mana',JSON.stringify({v:1,Y:ML.Y,X:ML.X.map(x=>Array.from(x,v=>+v.toFixed(3)))}))}catch{toast('Nu am putut salva antrenamentul (memorie plină)',4000)}}
+try{const d=JSON.parse(load1('jarvis-mana')||'null');if(d?.v===1&&d.X?.length)mlUse(d.X.map(x=>Float32Array.from(x)),d.Y)}catch{}
+function learnStart(){if(!worker)return toast('Pornește camera din Setări, apoi antrenează mâna',4000);if(GAME.on)gameEnd(true);palmDrop();hands.forEach(h=>{endBlade(h);letGo(h)});hands=[];two=null;ML.on=true;ML.step=0;ML.phase='prep';ML.t0=now_();ML.rec=0;ML.X=[];ML.Y=[];ML.last=null;
+ show('');tone(300,900,.4,'sine',.06);toast('Scanare biometrică: urmează instrucțiunile de sus',3500)}
+function learnStop(){ML.on=false;toast('Antrenament anulat',1500)}
+function learnFeed(list,world){const n=now_();ML.last=list?.[0]||null;lastRes=n;const w=world?.[0];if(!ML.on||ML.phase!=='rec'||!w)return;
+ const dt=Math.min(.1,(n-(ML.lastF||n))/1000);ML.lastF=n;ML.rec+=dt;if(n-ML.lastS>36){ML.lastS=n;ML.X.push(mlFeat(w));ML.Y.push(STEPS[ML.step][0])}}
+function learnTick(n){if(!ML.on)return;const P_=1500,R_=2.6;
+ if(ML.phase==='prep'&&n-ML.t0>P_){ML.phase='rec';ML.rec=0;ML.lastF=n;tone(700,700,.08,'square',.04)}
+ if(ML.phase==='rec'&&!ML.last)ML.lastF=n;
+ if(ML.phase==='rec'&&ML.rec>=R_){tone(1000,1400,.12,'sine',.05);ML.step++;
+  if(ML.step>=STEPS.length){ML.on=false;const e=mlEval(ML.X,ML.Y);ML.acc=e.acc;ML.worst=e.worst;mlUse(ML.X,ML.Y);mlSave();ML.showT=n;ML.testT=n+5000;
+   for(let i=0;i<4;i++)tone(500+i*250,700+i*250,.15,'sine',.05,i*.1);$('toast').textContent=''}
+  else{ML.phase='prep';ML.t0=n}}}
+function learnHud(n){
+ if(ML.on){g.save();g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,W,H);const s=STEPS[ML.step],l=ML.last;
+  g.textAlign='center';g.fillStyle=HOT;g.font='600 14px -apple-system,system-ui,sans-serif';g.fillText(`SCANARE BIOMETRICĂ · ${ML.step+1} / ${STEPS.length}`,W/2,60);
+  g.fillStyle='#fff';g.font='600 30px -apple-system,system-ui,sans-serif';g.fillText(s[1],W/2,100);
+  g.font='15px -apple-system,system-ui,sans-serif';g.fillStyle='#ffffffc0';g.fillText(!l?'Arată mâna la cameră':ML.phase==='prep'?'Pregătește-te…':'Ține gestul și rotește puțin mâna',W/2,128);
+  if(l){g.strokeStyle=HOT;g.lineWidth=2;g.beginPath();for(const c of bones)c.forEach((i,k)=>{const q=P(l[i]);g[k?'lineTo':'moveTo'](q.x,q.y)});g.stroke();
+   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of l){const p=P(q);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+   const c=P(l[9]),r=Math.max(x1-x0,y1-y0)*.75,k=ML.phase==='rec'?ML.rec/2.6:Math.min(1,(n-ML.t0)/1500);
+   g.lineWidth=5;g.globalAlpha=ML.phase==='rec'?1:.35;g.beginPath();g.arc(c.x,c.y,r,-1.57,-1.57+k*6.283);g.stroke();g.globalAlpha=1;
+   if(ML.phase==='rec'){const y=y0+(y1-y0)*((n/600)%1);g.lineWidth=2;g.shadowColor=HOT;g.shadowBlur=12;g.beginPath();g.moveTo(x0-20,y);g.lineTo(x1+20,y);g.stroke();g.shadowBlur=0}}
+  g.restore();return}
+ if(ML.showT&&n-ML.showT<5000){g.save();g.textAlign='center';g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.roundRect(W/2-230,40,460,ML.worst?96:72,16);g.fill();
+  g.fillStyle=HOT;g.font='700 26px -apple-system,system-ui,sans-serif';g.fillText(`Precizie pe mâna ta: ${Math.round(ML.acc*100)}%`,W/2,80);
+  g.fillStyle='#fff';g.font='14px -apple-system,system-ui,sans-serif';g.fillText('măsurată pe cadre pe care nu le-a văzut la antrenament',W/2,102);
+  if(ML.worst)g.fillText(`Cel mai des greșește: ${MLN[ML.worst]}. Reantrenează cu lumină mai bună dacă te încurcă.`,W/2,124);g.restore()}
+ if(ML.ready&&(n<ML.testT||!$('stat').hidden))for(const h of hands)if(h.ml&&h.s){const c=P(h.d[0]);label(`${MLN[h.ml.label]||h.ml.label} ${Math.round(h.ml.conf*100)}%`,c.x+20,c.y+30,HOT)}}
+
+/* ---------- 2. coș de baschet: joc de 60 de secunde ---------- */
+const GAME={on:false,t0:0,score:0,made:0,shots:0,best:+(load1('jarvis-baschet')||0),ball:null,x:0,y:0,spawnT:0};
+function gameRange(){const r=$('unit').getBoundingClientRect(),np=document.body.classList.contains('nopanel')||!r.width||W<H;let a=130,b=W-130;if(!np){if(document.body.dataset.side==='left')a=r.right+130;else b=r.left-130}if(b-a<200){a=130;b=W-130}return[a,b]}
+function gameBall(){if(!GAME.on)return;const[a,b]=gameRange(),geo=new THREE.SphereGeometry(.5,32,20);const s=.62/Math.max(.05,pivot.scale.x);
+ GAME.ball=mk({geo,color:0xe8772e,alpha:1,solid:true,pos:pivot.worldToLocal(onZ((a+b)/2,H*.74,0)),quat:new Q4,scale:new V3(s,s,s)});GAME.ball.ball=true}
+function gameStart(){if(GAME.on)return gameEnd(true);palmDrop();GAME.undo0=undo.length;GAME.on=true;GAME.t0=now_();GAME.score=GAME.made=GAME.shots=0;show('');select(null);gameBall();
+ tone(400,800,.15,'square',.05);tone(800,1200,.2,'square',.05,.2);toast('Baschet: 60 de secunde. Prinde mingea cu index + mare și arunc-o la coș!',5000)}
+function gameEnd(quit){if(!GAME.on)return;GAME.on=false;if(GAME.ball&&parts.includes(GAME.ball))rm(GAME.ball);GAME.ball=null;undo.length=Math.min(undo.length,GAME.undo0??undo.length);save();
+ const rec=GAME.score>GAME.best;if(rec){GAME.best=GAME.score;save1('jarvis-baschet',String(GAME.best))}
+ toast(quit?'Joc oprit':`Final: ${GAME.score} puncte, ${GAME.made} din ${GAME.shots} aruncări.`+(rec?' RECORD NOU!':` Record: ${GAME.best}.`),8000);
+ if(!quit)for(let i=0;i<5;i++)tone(rec?500+i*200:400-i*40,rec?700+i*200:300-i*40,.18,'triangle',.06,i*.14)}
+function gameThrow(p,from,v){const sp=Math.hypot(v.x,v.y)||1,u={x:v.x/sp,y:v.y/sp},wx=GAME.x-from.x,wy=GAME.y-from.y,t=clamp(wx*u.x+wy*u.y,0,H),cx=from.x+u.x*t,cy=from.y+u.y*t,d=Math.hypot(GAME.x-cx,GAME.y-cy);
+ GAME.shots++;const ok=t>80&&d<80+Math.min(40,sp*12);if(ok)dunk(p,{x:GAME.x,y:GAME.y},{game:true});else gameMiss(p,from,v);if(p===GAME.ball){GAME.ball=null;GAME.spawnT=now_()+(ok?1500:900)}}
+function gameMiss(p,from,v){if(!parts.includes(p))return;const set=mates(p),c0=at3(p),z=c0.z,s0=sW(c0),t0=now_();
+ const ms=set.map(o=>{snapNow(o);const m=new THREE.Mesh(o.geo,material(o.color,.99));o.m.matrixWorld.decompose(m.position,m.quaternion,m.scale);scene.add(m);return{m,off:m.position.clone().sub(c0)}});set.forEach(rm);save();
+ tone(220,120,.25,'triangle',.06);task(1100,()=>{const e=now_()-t0,x=s0.x+v.x*e*.8,y=s0.y+v.y*e*.8+.0022*e*e,w=onZ(x,y,z);ms.forEach(q=>{q.m.position.copy(w).add(q.off);q.m.rotateX(.08);q.m.material.opacity=e>700?1-(e-700)/400:1})},()=>ms.forEach(q=>{scene.remove(q.m);q.m.material.dispose()}))}
+function throwPart(p,from,v){if(GAME.on)return gameThrow(p,from,v);dunk(p,aim(from,v))}
+function gameTick(n){if(!GAME.on)return;const left=60-(n-GAME.t0)/1000;if(left<=0)return gameEnd();
+ if(!hoop.busy){const[a,b]=gameRange(),f=.55+GAME.made*.06;GAME.x=a+(b-a)*(.5+.5*Math.sin((n-GAME.t0)/1000*f));GAME.y=H*.27}
+ if(!GAME.ball&&n>GAME.spawnT)gameBall();if(GAME.ball&&!parts.includes(GAME.ball))GAME.ball=null}
+function gameHud(n){if(!GAME.on)return;if(!hoop.busy)hoopDraw(GAME.x,GAME.y,1.05,1,hoop.net);const left=Math.max(0,Math.ceil(60-(n-GAME.t0)/1000));
+ g.save();g.textAlign='center';g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.roundRect(W/2-190,86,380,44,22);g.fill();g.fillStyle=left<=10?'#ff6b57':'#fff';g.font='700 20px -apple-system,system-ui,sans-serif';
+ g.fillText(`⏱ ${left}   ·   ${GAME.score} puncte   ·   record ${GAME.best}`,W/2,115);g.restore()}
+
+/* ---------- 3. fizică: obiecte care se sparg, cad și sar pe masa ta ---------- */
+const TABLE={y:null,r:null,grid:null,cal:0},FALL=[],DEBRIS=[],GRAV=26;
+function tableApply(){if(TABLE.r===null){if(TABLE.grid){scene.remove(TABLE.grid);TABLE.grid=null}TABLE.y=null;return}TABLE.y=onZ(W/2,TABLE.r*H,0).y;
+ if(!TABLE.grid){const c=new THREE.Color(HOT);TABLE.grid=new THREE.GridHelper(9,18,c,c);TABLE.grid.material.transparent=true;TABLE.grid.material.opacity=.28;TABLE.grid.material.depthWrite=false;scene.add(TABLE.grid)}
+ TABLE.grid.material.color?.set(HOT);TABLE.grid.position.set(0,TABLE.y,-.5)}
+{const r=load1('jarvis-masa');if(r!==null&&r!==''){TABLE.r=+r;tableApply()}}
+addEventListener('resize',()=>tableApply());
+function tableStart(){if(!worker)return toast('Pornește camera ca să-ți găsesc masa',4000);TABLE.cal=now_();show('');tone(500,500,.1,'square',.04);toast('Pune palma întinsă pe masă și ține-o 3 secunde',4000)}
+function tableTick(n){if(!TABLE.cal)return;if(n-TABLE.cal<3000)return;TABLE.cal=0;const h=hands[0];if(!h?.d)return toast('N-am văzut mâna. Încearcă din nou.',3000);
+ const y=Math.max(...[0,5,9,13,17].map(i=>P(h.d[i]).y));TABLE.r=y/H;save1('jarvis-masa',String(TABLE.r));tableApply();tone(400,1200,.4,'sine',.07);toast('Masa e setată. Obiectele lăsate din mână cad pe ea.',4000)}
+function tableOff(){TABLE.r=null;save1('jarvis-masa','');tableApply();toast('Masa a fost scoasă',1500)}
+function tableHud(n){if(!TABLE.cal)return;const k=(n-TABLE.cal)/3000,h=hands[0];g.save();g.textAlign='center';g.fillStyle='#fff';g.font='600 26px -apple-system,system-ui,sans-serif';g.fillText(h?`Ține palma pe masă… ${Math.ceil(3-k*3)}`:'Arată mâna pe masă',W/2,90);
+ if(h?.d){const y=Math.max(...[0,5,9,13,17].map(i=>P(h.d[i]).y));g.strokeStyle=HOT;g.lineWidth=2;g.setLineDash([10,8]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}g.restore()}
+function worldBottom(p){let m=1e9;const v=new V3;for(const o of mates(p)){const b=aabb(o);for(let i=0;i<8;i++){v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);pivot.localToWorld(v);if(v.y<m)m=v.y}}return m}
+function dropToTable(p){if(TABLE.y===null||!p||!parts.includes(p)||FALL.some(f=>f.p===p))return;FALL.push({p,vy:0})}
+function fallTick(dt){if(!FALL.length)return;const inv=pivot.quaternion.clone().invert(),sc=pivot.scale.x||1;
+ for(let i=FALL.length;i--;){const f=FALL[i],p=f.p;if(!parts.includes(p)||TABLE.y===null||hands.some(h=>h.act?.part&&mates(h.act.part).includes(p))||worn?.set.includes(p)||mg?.part===p){FALL.splice(i,1);continue}
+  const b=worldBottom(p);f.vy-=GRAV*dt;let dy=f.vy*dt;if(b+dy<TABLE.y){dy=TABLE.y-b;if(Math.abs(f.vy)>3){f.vy=-f.vy*.32;tone(160,90,.08,'triangle',.05)}else f.vy=0}
+  if(Math.abs(dy)>1e-5)shift(p,new V3(0,dy/sc,0).applyQuaternion(inv));if(f.vy===0&&Math.abs(b+dy-TABLE.y)<.002){FALL.splice(i,1);save()}}}
+function shatter(p,from){if(!p||!parts.includes(p))return false;mark();const set=mates(p),c0=at3(p),dir=from?new V3(0,0,0):null;let total=0;
+ for(const o of set){snapNow(o);let src=o.geo.index?o.geo.toNonIndexed():o.geo;if(src.attributes.position.count/3<120){const bs=boxOf(src).length()||1;try{src=new TessellateModifier(bs/5,5).modify(src===o.geo?src.clone():src)}catch{}}const P_=src.attributes.position.array,N_=src.attributes.normal?.array,T=P_.length/9|0;if(!T)continue;
+  const K=Math.max(3,Math.min(T,Math.round(Math.min(22,6+Math.sqrt(T)/3)))),seeds=[];for(let k=0;k<K;k++){const t=(Math.random()*T|0)*9;seeds.push([(P_[t]+P_[t+3]+P_[t+6])/3,(P_[t+1]+P_[t+4]+P_[t+7])/3,(P_[t+2]+P_[t+5]+P_[t+8])/3])}
+  const bins=seeds.map(()=>({p:[],n:[]}));for(let t=0;t<T;t++){const i=t*9,x=(P_[i]+P_[i+3]+P_[i+6])/3,y=(P_[i+1]+P_[i+4]+P_[i+7])/3,z=(P_[i+2]+P_[i+5]+P_[i+8])/3;let best=0,bd=1e9;for(let k=0;k<K;k++){const s=seeds[k],d=(s[0]-x)**2+(s[1]-y)**2+(s[2]-z)**2;if(d<bd){bd=d;best=k}}
+   const B=bins[best];for(let q=0;q<9;q++){B.p.push(P_[i+q]);B.n.push(N_?N_[i+q]:0)}}
+  const mw=o.m.matrixWorld;for(const B of bins){if(!B.p.length)continue;let cx=0,cy=0,cz=0;const n=B.p.length/3;for(let q=0;q<B.p.length;q+=3){cx+=B.p[q];cy+=B.p[q+1];cz+=B.p[q+2]}cx/=n;cy/=n;cz/=n;
+   for(let q=0;q<B.p.length;q+=3){B.p[q]-=cx;B.p[q+1]-=cy;B.p[q+2]-=cz}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));if(N_)geo.setAttribute('normal',new THREE.Float32BufferAttribute(B.n,3));else geo.computeVertexNormals();
+   const m=new THREE.Mesh(geo,material(o.color,.99,null));const pos=new V3(cx,cy,cz).applyMatrix4(mw);mw.decompose(new V3,m.quaternion,m.scale);m.position.copy(pos);scene.add(m);
+   const out=pos.clone().sub(c0);if(out.lengthSq()<1e-6)out.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));out.normalize();const v=out.multiplyScalar(rnd(2.5,6)).add(new V3(rnd(-1,1),rnd(1.5,4),rnd(0,3)));
+   DEBRIS.push({m,v,w:new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),ws:rnd(4,12),t:0,life:rnd(2.2,3)});total++}
+  if(src!==o.geo)src.dispose()}
+ set.forEach(rm);if(sel&&!parts.includes(sel))select(null);save();blast?.();shake(9,360);puff?.(c0,0xffd27a,60,1.4,.7);
+ while(DEBRIS.length>500){const d=DEBRIS.shift();scene.remove(d.m);d.m.geometry.dispose();d.m.material.dispose()}
+ toast('Distrus. „Înapoi” îl aduce la loc.',2200);return total>0}
+function debrisTick(dt){if(!DEBRIS.length)return;const ty=TABLE.y;
+ for(let i=DEBRIS.length;i--;){const d=DEBRIS[i];d.t+=dt;d.v.y-=GRAV*dt;d.m.position.addScaledVector(d.v,dt);d.m.rotateOnAxis(d.w,d.ws*dt);
+  if(ty!==null&&d.m.position.y<ty){d.m.position.y=ty;d.v.y=Math.abs(d.v.y)>2?-d.v.y*.35:0;d.v.x*=.7;d.v.z*=.7;d.ws*=.6}
+  if(d.t>d.life-.5)d.m.material.opacity=Math.max(0,(d.life-d.t)/.5);if(d.t>=d.life||(ty===null&&d.m.position.y<-12)){scene.remove(d.m);d.m.geometry.dispose();d.m.material.dispose();DEBRIS.splice(i,1)}}}
+/* repulsorul: lovește obiectul cel mai apropiat de palmă pe ecran */
+function repulsorHit(k){if(!k.h?.d)return;const c=P(k.h.d[9]),w=P(k.h.d[0]),x=(c.x+w.x)/2,y=(c.y+w.y)/2;let best=null,bd=H*.38;
+ for(const p of parts){if(p.ball)continue;const s=sW(at3(p)),d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=p}}if(best)later(90,()=>shatter(best,{x,y}))}
+
+/* ---------- 4. hologramă care plutește deasupra palmei ---------- */
+let holo2=null;
+function palmHolo(h){const p=sel||hover||parts.filter(q=>!q.ball).at(-1);if(!p)return toast('Alege întâi un obiect');if(holo2)return palmDrop();
+ const set=mates(p),c0=ctr(p),cw=pivot.localToWorld(c0.clone()),b=new THREE.Box3;set.forEach(o=>b.union(aabb(o)));const size=b.getSize(new V3).length()*pivot.scale.x||1,ppu=H/(2*Math.tan(cam.fov*Math.PI/360)*(cam.position.z-cw.z));
+ holo2={h,p,set,wasSel:sel,z:cw.z,c0,orig:set.map(o=>({pos:o.pos.clone(),quat:o.quat.clone(),scale:o.scale.clone()})),f:clamp(H*.2/(size*ppu),.05,3),a:0,k:0,miss:0,born:now_()};
+ FALL.splice(0,FALL.length,...FALL.filter(f=>!set.includes(f.p)));select(null);tone(300,1100,.5,'sine',.06);toast('Hologramă pe palmă. Strânge mâna ca s-o lași.',2500)}
+function palmDrop(){if(!holo2)return;const q=holo2;holo2=null;q.set.forEach((o,i)=>{if(!parts.includes(o))return;o.pos.copy(q.orig[i].pos);o.quat.copy(q.orig[i].quat);o.scale.copy(q.orig[i].scale)});if(q.wasSel&&parts.includes(q.wasSel))select(q.wasSel);save();tone(900,300,.3,'sine',.05)}
+function holoTick(n,dt){const q=holo2;if(!q)return;if(!q.set.every(o=>parts.includes(o)))return holo2=null;const h=q.h,alive_=hands.includes(h)&&h.d;
+ if(!alive_||(h.pose!=='open'&&n-q.born>500)){q.miss+=dt;if(q.miss>.45)return palmDrop()}else q.miss=0;if(!alive_)return;
+ q.k=Math.min(1,q.k+dt*3);q.a+=dt*1.3;const c=P(h.d[9]),w=P(h.d[0]),s=Math.hypot(c.x-w.x,c.y-w.y),x=(c.x+w.x)/2,y=(c.y+w.y)/2-s*1.25-Math.sin(n/500)*6;
+ const tgt=pivot.worldToLocal(onZ(x,y,q.z)),e=1-(1-q.k)**3,f=1+(q.f-1)*e,ax=new V3(0,1,0).applyQuaternion(pivot.quaternion.clone().invert()),R=new Q4().setFromAxisAngle(ax,q.a*e),ctrNow=q.c0.clone().lerp(tgt,e);
+ q.set.forEach((o,i)=>{const r=q.orig[i];o.pos.copy(r.pos).sub(q.c0).multiplyScalar(f).applyQuaternion(R).add(ctrNow);o.quat.copy(R).multiply(r.quat);o.scale.copy(r.scale).multiplyScalar(f)});q.sx=x;q.sy=y;q.px=x;q.py=(c.y+w.y)/2}
+function holoHud(n){const q=holo2;if(!q||q.sx===undefined)return;g.save();const gr=g.createLinearGradient(q.px,q.py,q.sx,q.sy);gr.addColorStop(0,HOT);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.globalAlpha=.35;
+ g.beginPath();g.moveTo(q.px-14,q.py);g.lineTo(q.sx-70,q.sy+10);g.lineTo(q.sx+70,q.sy+10);g.lineTo(q.px+14,q.py);g.closePath();g.fill();g.globalAlpha=.8;g.strokeStyle=HOT;g.lineWidth=1.5;g.beginPath();g.ellipse(q.px,q.py,26,7,0,0,7);g.stroke();g.restore()}
+
+/* ---------- 5. voce: „JARVIS, …” fără să apeși nimic ---------- */
+const EAR={on:false,rec:null,wait:0,fails:0};
+function earToggle(){EAR.on=!EAR.on;save1('jarvis-ear',EAR.on?'1':'0');if(EAR.on){earStart();toast('Te ascult. Spune „JARVIS” și comanda, de exemplu „JARVIS, joc de baschet”.',5000)}else{EAR.rec?.stop();EAR.rec=null;toast('Nu mai ascult',1500)}paint()}
+function earStart(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S){EAR.on=false;paint();return toast('Browserul ăsta nu are recunoaștere vocală. În Chrome merge.',6000)}
+ if(EAR.rec)return;const r=new S;r.lang='ro-RO';r.continuous=true;r.interimResults=false;
+ r.onresult=e=>{EAR.fails=0;for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)earHeard(e.results[i][0].transcript)};
+ r.onerror=e=>{if(['not-allowed','service-not-allowed','network','audio-capture','language-not-supported'].includes(e.error)){EAR.on=false;paint();toast(e.error==='network'||e.error==='service-not-allowed'||e.error==='language-not-supported'?'Recunoașterea vocală nu merge în acest browser. În Opera GX e posibil să nu fie suportată; în Chrome merge.':'Nu am acces la microfon: '+e.error,7000)}};
+ r.onend=()=>{EAR.rec=null;if(EAR.on&&++EAR.fails<30)setTimeout(()=>{if(EAR.on&&!EAR.rec)earStart()},350)};try{r.start();EAR.rec=r}catch{EAR.rec=null}}
+const WAKE=/\b(jarvis|jarvi|jarviss|jervis|garvis|djarvis|giarvis|jarwis)\b[,.!]?\s*/;
+function earHeard(t){const n=nrm(t).trim(),m=n.match(WAKE),now=now_();let cmd;
+ if(m)cmd=n.slice(m.index+m[0].length).trim();else if(now-EAR.wait<6000)cmd=n;else return;
+ if(!cmd){EAR.wait=now;tone(800,1200,.12,'sine',.05);toast('Da?',2000);return}EAR.wait=0;voiceCmd(cmd,(m?t.replace(/^.*?\b(jarvis|jarvi|jarviss|jervis|garvis|djarvis|giarvis|jarwis)\b[\s,.!]*/i,''):t).trim()||cmd)}
+const VCMD=[[/^(ce (e|este) asta|ce-?i asta|ce tin in mana|ce vezi)\b/,()=>whatIs()],[/^(sterge|goleste) tot|^goleste scena/,()=>act.clear()],[/^(sterge|elimina)( obiectul)?$/,()=>del()],[/^(inapoi|anuleaza|undo)/,()=>act.undo()],[/^centr/,()=>fit()],[/^(mareste|apropie|zoom in)/,()=>act.in()],[/^(micsoreaza|departeaza|zoom out)/,()=>act.out()],
+ [/^(deschide |arata )?galeri/,()=>act.gal()],[/^(duplica|copiaza)/,()=>dup()],[/manusi|iron ?man|armur/,()=>act.suit()],[/gauntlet|cristal|infinit/,()=>zenToggle()],[/^pocneste|^snap/,()=>doSnap()],[/baschet|basket/,()=>gameStart()],
+ [/antreneaza|invata mana|calibr/,()=>learnStart()],[/^(arata.*masa|masa mea|gaseste masa|seteaza masa)/,()=>tableStart()],[/^(distruge|sparge|explodeaza)/,()=>sel?shatter(sel):toast('Alege întâi un obiect')],[/^scaneaz/,()=>scanObj()],
+ [/hologram/,()=>hands[0]?palmHolo(hands[0]):toast('Arată palma la cameră')],[/^(opreste|stop|gata)( jocul)?$/,()=>{if(GAME.on)gameEnd(true);else if(ML.on)learnStop();else stopVoice()}]];
+function voiceCmd(cmd,raw){const f=VCMD.find(([r])=>r.test(cmd));toast('„'+raw+'”',2200);if(f){tone(600,900,.08,'sine',.04);f[1]();paint()}else{if($('ai').hidden)show('ai');ask(raw)}}
+
+/* ---------- 6. ideea mea: scanare. Ții un obiect real în fața camerei și JARVIS îl reface ca hologramă 3D ---------- */
+const SCAN={t0:0};
+async function scanObj(){if(!vid.videoWidth)return toast('Pornește camera ca să scanez',4000);if(!$('key').value.trim())return toast('Pune cheia API Gemini în Setări ca să scanez.',6000);if(thinking)return toast('Încă lucrez la cererea de dinainte',2500);
+ SCAN.t0=now_();tone(300,1500,1.3,'sine',.05);const b64=snap();if($('ai').hidden)show('ai');
+ await ask('Scanează obiectul principal din imagine: cel ținut în mână sau cel mai apropiat de cameră. Reconstruiește-l ca hologramă 3D din piese simple cu add_parts (fără clear), la dimensiunile reale estimate în cm și cu culori apropiate de cele reale. Apoi spune într-o propoziție ce ai scanat.',b64)}
+function scanHud(n){const k=(n-SCAN.t0)/1400;if(!SCAN.t0||k>1)return;const y=k*H;g.save();g.strokeStyle=HOT;g.shadowColor=HOT;g.shadowBlur=18;g.lineWidth=3;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.shadowBlur=0;
+ g.globalAlpha=.18*(1-k);g.lineWidth=1;g.beginPath();for(let x=0;x<W;x+=40){g.moveTo(x,0);g.lineTo(x,y)}for(let yy=0;yy<y;yy+=40){g.moveTo(0,yy);g.lineTo(W,yy)}g.stroke();g.globalAlpha=1;
+ g.fillStyle=HOT;g.font='700 16px -apple-system,system-ui,sans-serif';g.textAlign='center';g.fillText('SCANARE · '+Math.round(k*100)+'%',W/2,Math.max(30,y-12));g.restore()}
+
+/* ---------- setări noi: precizie detecție, număr de mâini ---------- */
+const DW=()=>Math.min(+$('det').value||640,vid.videoWidth||640),NHN=()=>+$('nh').value||2;
+for(const[id,key]of[['det','jarvis-det'],['nh','jarvis-nh']]){const v=load1(key);if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).onchange=()=>{save1(key,$(id).value);if(id==='nh'&&worker)worker.postMessage({nh:NHN()})}}
+
+/* ---------- butoane și bucla ---------- */
+const undo0_=act.undo;act.undo=(...a)=>GAME.on?toast('„Înapoi” nu merge în timpul jocului',1500):undo0_(...a);
+Object.assign(act,{learn:()=>ML.on?learnStop():learnStart(),unlearn:()=>{Object.assign(ML,{ready:false,X:[],Y:[],Z:null});save1('jarvis-mana','');toast('Am uitat antrenamentul. Folosesc iar regulile fixe.',3000)},
+ bball:()=>gameStart(),table:()=>TABLE.r===null?tableStart():tableOff(),ear:()=>earToggle(),whatis:()=>whatIs(),scan:()=>scanObj(),boom:()=>sel?shatter(sel):toast('Alege întâi un obiect'),holo:()=>hands[0]?palmHolo(hands[0]):toast('Arată palma la cameră')});
+Object.assign(lit,{learn:()=>ML.on,bball:()=>GAME.on,table:()=>TABLE.r!==null,ear:()=>EAR.on});
+let lt7=now_();
+function v7tick(){const n=now_(),dt=Math.min(.05,(n-lt7)/1000);lt7=n;learnTick(n);gameTick(n);tableTick(n);fallTick(dt);debrisTick(dt);holoTick(n,dt)}
+function v7hud(n){holoHud(n);gameHud(n);tableHud(n);scanHud(n);learnHud(n)}
+if(load1('jarvis-ear')==='1'){EAR.on=true;setTimeout(earStart,800)}
+
+/* ================= bucla ================= */
+let wasWork=false,dimT=0,lt=performance.now(),fn=0,ft=lt,slow=0;const hot=new THREE.Color(0xffb057),white=new THREE.Color(0xffffff);
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lt)/1000);lt=t;fn++;if(t-ft>1000){const fps=Math.round(fn*1000/(t-ft));$('stat').textContent=`Ecran ${fps} fps`+(worker?` · Mâini ${Math.round(trackN*1000/(t-ft))} fps, ${ms.toFixed(0)} ms`+(hands[0]?.dbg?' · '+hands[0].dbg.map(q=>NAME[q.n]+' '+q.d.toFixed(2)+'/'+q.z.toFixed(2)).join('  '):''):'');fn=trackN=0;ft=t;peak=Math.max(peak*.995,Math.min(fps,240));slow=fps<peak*.85?slow+1:0;if(slow>2&&ratio>.8){ratio*=.8;slow=0;size()}}
+ if(!mg&&!two&&!hands.some(h=>h.act)){turn(qT,spin.x*dt*25,spin.y*dt*25);spin.multiplyScalar(Math.exp(-dt*4))}
+ if(whirl){const q=whirl,l=q.av.length();if(l<.00025||worn){whirl=null;save()}else{const d=new Q4().setFromAxisAngle(q.av.clone().divideScalar(l),l*dt*1000);for(const o of q.set){o.pos.sub(q.c).applyQuaternion(d).add(q.c);o.quat.premultiply(d).normalize()}q.av.multiplyScalar(Math.exp(-dt*1.5))}}
+ glide(dt);suitFrame(dt);v7tick();ex+=(exT-ex)*(1-Math.exp(-dt*14));if(!exT&&ex<.002)ex=0;const a=1-Math.exp(-dt*30);pivot.quaternion.slerp(qT,a);zoom+=(zoomT-zoom)*a;pivot.scale.setScalar(zoom);pivot.position.x+=(panT.x-pivot.position.x)*a;pivot.position.y+=(panT.y-pivot.position.y)*a;
+ const b=1-Math.exp(-dt*45),work=!!mg||!!two||hands.some(h=>h.act);if(work!==wasWork){wasWork=work;document.body.classList.toggle('busy',work)}const glued=new Set(worn?.set||[]);for(const h of[...hands,{act:mg}])if(h.act?.part)mates(h.act.part).forEach(o=>glued.add(o));const b1=1-Math.exp(-dt*160);for(const p of parts){const b2=worn?.set.includes(p)?1:glued.has(p)?b1:b;p.m.position.lerp(shown(p),b2);p.m.quaternion.slerp(p.quat,b2);p.m.scale.lerp(p.scale,b2);if(p.line){const s=p===sel,h=p===hover||(sel?.group&&p.group===sel.group);p.line.material.color.copy(s||holo?hot:white);if(holo&&s)p.line.material.color.lerp(white,.6);p.line.visible=!p.solid||h||s;p.line.material.opacity=p.solid?.35:s?1:h?.85:holo?.5:.22}}
+ if(sel&&work&&t-dimT>90){dimT=t;readDims()}R.render(scene,cam);pivot.updateMatrixWorld();drawHud()}
+
+/* ================= ceas, vreme, timer ================= */
+let end=0,tl='',tmin=15,ac;function beep(){try{ac??=new AudioContext;for(let i=0;i<3;i++){const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+i*.4;o.frequency.value=880;v.gain.setValueAtTime(.2,s);v.gain.exponentialRampToValueAtTime(.001,s+.3);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+.32)}}catch{}}
+function tick(){const d=new Date;$('hh').textContent=String(d.getHours()).padStart(2,'0');$('mm').textContent=String(d.getMinutes()).padStart(2,'0');$('date').textContent=d.toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'short'});let s=tmin*60;if(end){s=Math.ceil((end-Date.now())/1000);if(s<=0){end=0;s=tmin*60;beep();toast((tl||'Timer')+': gata!',10000)}}$('tv').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('tn').textContent=end?(tl||'Oprește'):'Pornește'}
+tick();setInterval(tick,500);
+const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',CL='<path d="M7 16a4 4 0 01.500-8 5.500 5.500 0 0110.300 1.500A3.300 3.300 0 0117.500 16z"/>',WX=c=>c===0?['Senin',SUN]:c<=2?['Parțial senin',CL]:c===3?['Înnorat',CL]:c<=48?['Ceață','<path d="M4 8h16M4 12h16M4 16h16"/>']:(c>=71&&c<=77)||c===85||c===86?['Ninsoare',CL+'<path d="M8 20v.100M12 21v.100M16 20v.100"/>']:c>=95?['Furtună',CL+'<path d="M12 16l-2 3h3l-2 3"/>']:['Ploaie',CL+'<path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>'];
+const wx=()=>fetch('https://api.open-meteo.com/v1/forecast?latitude=47.65&longitude=26.26&current=temperature_2m,weather_code&timezone=auto').then(r=>r.json()).then(j=>{const[t,p]=WX(j.current.weather_code);$('deg').textContent=Math.round(j.current.temperature_2m)+'°';$('wi').innerHTML=`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;$('wd').textContent='Suceava, '+t.toLowerCase()}).catch(()=>{});wx();setInterval(wx,9e5);
+
+/* ================= AI ================= */
+const vec={type:'array',items:{type:'number'}},SH={box:'Cub',cylinder:'Cilindru',sphere:'Sferă',cone:'Con',torus:'Inel',pyramid:'Piramidă',prism:'Prismă',tube:'Tub'};
+const tools=[{name:'add_parts',description:'Adaugă piese 3D editabile în scenă. Unități: cm. Y este în sus. position este centrul piesei, size este [lățime X, înălțime Y, adâncime Z], rotation este în grade. Piesele alăturate trebuie să se atingă.',parameters:{type:'object',properties:{clear:{type:'boolean',description:'true golește întâi scena'},parts:{type:'array',items:{type:'object',properties:{shape:{type:'string',enum:Object.keys(SH),description:'cylinder, cone, pyramid au axa Y; torus și tube au axa Z'},size:vec,position:vec,rotation:vec,color:{type:'string',description:'#rrggbb'}},required:['shape','size','position']}}},required:['parts']}},
+ {name:'edit_selected',description:'Modifică obiectul ales. Dimensiuni în cm.',parameters:{type:'object',properties:{width:{type:'number'},height:{type:'number'},depth:{type:'number'},color:{type:'string'},opacity:{type:'number',description:'0.1 transparent, 1 opac'}}}},
+ {name:'command',description:'Execută o comandă pe ecran.',parameters:{type:'object',properties:{action:{type:'string',enum:['duplicate','delete','undo','join','split','zoom_in','zoom_out','center']}},required:['action']}},
+ {name:'set_timer',description:'Pornește un timer.',parameters:{type:'object',properties:{minutes:{type:'number'},label:{type:'string'}},required:['minutes']}}];
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?parseInt(c.slice(1),16):null;
+function runTool(n,i){if(n==='add_parts'){const ok=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite),l=(i.parts||[]).slice(0,200);if(!l.length)throw Error('lipsesc piesele');for(const p of l)if(!SH[p.shape]||!ok(p.size)||!ok(p.position)||(p.rotation&&!ok(p.rotation)))throw Error('fiecare piesă cere shape valid și size, position, rotation cu exact 3 numere');
+  mark();if(i.clear)[...parts].forEach(rm);const grp=Date.now();let k;for(const p of l){const def=GAL.Forme.find(f=>f[0]===SH[p.shape]),geo=def[2]();center(geo);const b=boxOf(geo),s=p.size.map(v=>Math.max(.01,Math.abs(v)/10));k=mk({geo,color:hex(p.color)??def[1],group:l.length>1?grp:0,pos:new V3(...p.position).divideScalar(10),quat:eul(...(p.rotation||[0,0,0]).map(v=>v*Math.PI/180)),scale:new V3(s[0]/b.x,s[1]/b.y,s[2]/b.z)})}select(k);fit();save();return'Adăugat.'}
+ if(n==='edit_selected'){if(!sel)throw Error('niciun obiect ales');mark();for(const[a,k]of[['x','width'],['y','height'],['z','depth']])if(i[k]>0)setDim(sel,a,i[k]/10);const c=hex(i.color);if(c!==null){sel.color=c;sel.m.material.color.set(c)}if(i.opacity>0)setAlpha(sel,Math.min(1,Math.max(.1,i.opacity)));save();return'Modificat.'}
+ if(n==='command'){const f={duplicate:dup,delete:del,undo:doUndo,join,split,zoom_in:act.in,zoom_out:act.out,center:fit}[i.action];if(!f)throw Error('comandă necunoscută');f();return'Făcut.'}
+ if(n==='set_timer'){if(!(i.minutes>0))throw Error('durată nevalidă');end=Date.now()+i.minutes*6e4;tl=i.label||'';return'Pornit.'}throw Error('unealtă necunoscută')}
+let chat=[],thinking=false;
+function snap(px=768){if(!vid.videoWidth)return null;const c=document.createElement('canvas'),k=Math.min(1,px/vid.videoWidth);c.width=Math.round(vid.videoWidth*k);c.height=Math.round(vid.videoHeight*k);c.getContext('2d').drawImage(vid,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]}
+const SEE=/\b(ce (e|este|i) (asta|aia|aici|acesta|aceasta|obiectul)|ce-?i asta|asta ce e|ce (tin|am) (aici|in mana|in maini|in fata)|ce vezi|ce obiect|recunoa|identific|uita-te|uite|cum se (numeste|cheama)|la ce (foloseste|e bun|serveste)|din ce (e|este) facut|cat costa|ce marca|ce model)/;
+function whatIs(){if(!vid.videoWidth)return toast('Pornește camera ca să văd obiectul',4000);if($('ai').hidden)show('ai');ask('Ce obiect țin în fața camerei?')}
+async function ask(q,img){if(!q||thinking)return;if(!img&&SEE.test(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')))img=snap();const k=$('key').value.trim();if(!k){toast('Pune cheia API Gemini în Setări ca să folosești AI-ul.',7000);return}
+ thinking=true;$('say').textContent='…';if(chat.length>24)chat=[];const mark=chat.length;chat.push({role:'user',parts:[{text:q},...(img?[{inlineData:{mimeType:'image/jpeg',data:img}}]:[])]});let said='';
+ try{for(let i=0;i<5;i++){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$('model').value}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({systemInstruction:{parts:[{text:`Ești asistentul unui panou 3D controlat cu mâna. Răspunde în română, în cel mult două propoziții, fără markdown. Folosește uneltele când se cere ceva pe ecran. Când primești o imagine din camera utilizatorului, recunoaște obiectul ținut în mână sau cel mai apropiat de cameră: spune ce este, cât mai precis (tip, marcă sau model dacă se văd), la ce folosește și un detaliu util. Nu adăuga piese în scenă pentru o imagine decât dacă ți se cere explicit să scanezi sau să construiești. În scenă sunt ${parts.length} piese. Obiectul ales: ${sel?['x','y','z'].map(a=>(dimOf(sel)[a]*10).toFixed(1)).join(' x ')+' cm':'niciunul'}. Data: ${new Date().toLocaleString('ro-RO')}.`}]},contents:chat,tools:[{functionDeclarations:tools}],generationConfig:{maxOutputTokens:16000}})});
+   const j=await r.json().catch(()=>({}));if(!r.ok){const m=j.error?.message||'eroare '+r.status;throw Error(/api key/i.test(m)||r.status===401?'cheia API Gemini nu este validă':r.status===429?'ai atins limita gratuită. Așteaptă puțin sau alege alt model în Setări':r.status===503?'Gemini este aglomerat. Încearcă din nou':r.status===404?'modelul nu este disponibil pentru cheia ta. Alege altul în Setări':m)}
+   const c=j.candidates?.[0];if(c?.finishReason==='MAX_TOKENS')throw Error('răspunsul a fost prea lung. Cere un model mai simplu');
+   const got=c?.content?.parts;if(!got?.length)throw Error('Gemini nu a dat un răspuns. Reformulează întrebarea');
+   chat.push(c.content);/* neschimbat: conține semnăturile cerute de Gemini 3 */
+   said+=got.filter(p=>p.text&&!p.thought).map(p=>p.text).join('');const use=got.filter(p=>p.functionCall).map(p=>p.functionCall);if(!use.length)break;
+   chat.push({role:'user',parts:use.map(u=>{let response;try{response={result:runTool(u.name,u.args||{})}}catch(e){response={error:String(e.message)}}return{functionResponse:{...(u.id?{id:u.id}:{}),name:u.name,response}}})})}
+  if(chat.at(-1).role==='user')chat=[];
+  $('say').textContent=said||'Gata.';speak(said);chat.forEach(c=>{if(c.role==='user')c.parts=c.parts.filter(p=>!p.inlineData)})}catch(e){chat.length=mark;$('say').textContent='';toast('AI: '+(e.message==='Failed to fetch'?'nu mă pot conecta la Gemini':e.message),9000)}thinking=false}
+const JESSICA='cgSgspJ2msm6clMCkdW9',VOICE=new Audio();let voiceUrl=null,voiceN=0,elWarned=false;
+addEventListener('pointerdown',()=>{if(!VOICE.src){VOICE.muted=true;VOICE.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';VOICE.play().catch(()=>{}).finally(()=>{VOICE.muted=false})}},{once:true});
+function stopVoice(){voiceN++;if(window.speechSynthesis)speechSynthesis.cancel();VOICE.pause()}
+function speakBrowser(s){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='ro-RO';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ro'));if(v)u.voice=v;speechSynthesis.speak(u)}
+async function speak(s){if(!s)return;stopVoice();const n=voiceN,k=$('elkey')?.value.trim();if(!k)return speakBrowser(s);
+ try{let r;for(const model of['eleven_multilingual_v2','eleven_flash_v2_5']){r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${JESSICA}?output_format=mp3_44100_128`,{method:'POST',headers:{'xi-api-key':k,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text:s,model_id:model,voice_settings:{stability:.5,similarity_boost:.8,style:.15,use_speaker_boost:true}})});if(r.ok||(r.status!==400&&r.status!==422))break}
+  if(!r.ok)throw Error(r.status===401?'cheia ElevenLabs nu este validă':r.status===429||r.status===402?'s-au terminat caracterele ElevenLabs':'eroare '+r.status);
+  const b=await r.blob();if(n!==voiceN)return;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(b);VOICE.src=voiceUrl;await VOICE.play()}
+ catch(e){if(n!==voiceN)return;if(!elWarned){elWarned=true;toast('Vocea Jessica: '+(e.message==='Failed to fetch'?'nu mă pot conecta la ElevenLabs':e.name==='NotAllowedError'?'atinge ecranul o dată ca să pot vorbi':e.message)+'. Folosesc vocea browserului.',7000)}speakBrowser(s)}}
+$('talk').onsubmit=e=>{e.preventDefault();const q=$('ask').value.trim();if(q){$('ask').value='';ask(q)}};
+let rec;$('mic').onclick=()=>{if(EAR.on)return toast('Te ascult deja: spune „JARVIS” și comanda.',3000);const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S){toast('Vocea merge doar în Chrome sau Edge.');return}if(rec){rec.stop();return}stopVoice();
+ rec=new S;rec.lang='ro-RO';rec.interimResults=true;$('mic').textContent='Te ascult…';let txt='';rec.onresult=e=>{txt=[...e.results].map(r=>r[0].transcript).join('');$('ask').value=txt};rec.onerror=e=>toast(e.error==='network'?'Recunoașterea vocală nu merge în acest browser. Scrie sau folosește dictarea macOS.':'Microfon: '+e.error,6000);rec.onend=()=>{rec=null;$('mic').textContent='Vorbește';if(txt){$('ask').value='';ask(txt)}};rec.start()};
+style();if(!load()){spawn('Forme',0);undo.length=0}fit();pivot.quaternion.copy(qT);requestAnimationFrame(frame);
+window.__t={ML,GAME,TABLE,EAR,FALL,DEBRIS,mlFeat,mlUse,mlEval,learnStart,gameStart,gameEnd,throwPart,shatter,repulsorHit,palmHolo,holo:()=>holo2,dropToTable,tableApply,earHeard,voiceCmd,scanObj,ask,pose,lit,dunk,letGo,hoop,aim,binAt,gear,equip,useTool,zen,doSnap,crystalGrab,slotAt,sW,suit,wearSuit,wearItem,placeReal,body,onBody,near,POW,hurl,wearOn,sentry,detonate,TOOLS,at3,alive,suit:()=>pool,worn:()=>worn,ex:()=>ex,startTracking,handFrame,two:()=>two,glide,onHands,vid,P,slice,parts:()=>parts,sel:()=>sel,scr,handles,spawn,select,fit,join,begin,act,hands:()=>hands,view:()=>({zoomT,q:qT.toArray()}),GAL,center,boxOf,cutLine,THREE,snapNow,undo};
+</script><a id="toApp" href="./" title="Înapoi la JARVIS">‹ JARVIS</a>
+<style>#toApp{position:fixed;left:14px;top:14px;z-index:60;padding:7px 13px;border-radius:999px;background:rgba(10,14,18,.72);color:#cfeffc;font:600 13px/1 system-ui,sans-serif;text-decoration:none;letter-spacing:.04em;border:1px solid rgba(120,200,255,.25);backdrop-filter:blur(8px)}#toApp:hover{background:rgba(20,40,55,.85)}</style>
+<script>
+// Shared with the main JARVIS app: same Gemini key ("jarvis.key"), ElevenLabs key ("jarvis.elKey") and model ("jarvis.model").
+(function(){const g=k=>{try{return localStorage.getItem('jarvis.'+k)}catch{return null}},st=(k,v)=>{try{localStorage.setItem('jarvis.'+k,v)}catch{}};
+const sel=document.getElementById('model');
+for(const[id,k]of[['key','key'],['elkey','elKey']]){const e=document.getElementById(id);if(!e)continue;if(!e.value)e.value=g(k)||'';e.addEventListener('change',()=>{const v=e.value.trim();if(v)st(k,v)})}
+if(sel){const m=g('model')||'gemini-flash-latest';let o=[...sel.options].find(x=>x.value===m);if(!o){o=new Option(m+' (din JARVIS)',m);sel.insertBefore(o,sel.firstChild)}sel.value=m}})();
+</script>
+</body></html>
