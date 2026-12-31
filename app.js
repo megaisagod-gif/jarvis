@@ -34,6 +34,8 @@ const EL_PRESETS = [
   { id: "JBFqnCBsd6RMkjVDRZzb", name: "George: warm, mature British" },
 ];
 
+// the old default browser voice was a man (Daniel): forget a saved male voice once
+if (store.get("voiceFix", "") !== "1") { store.set("voiceFix", "1"); if (/daniel|arthur|ryan|thomas|oliver|george|fred|alex\b|male/i.test(store.get("voice", ""))) store.del("voice"); }
 // v3 look: champagne theme, soft female voice, natural sound (once, for everyone who had the old defaults)
 if (store.get("ui", "") !== "4") {
   store.set("ui", "4"); store.set("theme", "lumen"); store.del("fx");
@@ -162,10 +164,11 @@ function bestVoice() {
   const saved = voices.find(v => v.name === cfg.voice);
   if (saved) return saved;
   const pool = voices.filter(v => v.lang.toLowerCase().replace("_", "-").startsWith(base));
-  // JARVIS is British: prefer natural en-GB male voices
+  // a soft female voice: neural voices first (Edge), then Google's, then Apple's
   const prefs = base === "en"
-    ? [/ryan.*natural|thomas.*natural/i, /en-gb.*natural|natural.*en-gb/i, /google uk english male/i, /daniel/i, /arthur/i, /natural/i, /male/i]
-    : [/natural|online/i];
+    ? [/(sonia|libby|maisie|ava|emma|jenny|aria).*(natural|online)/i, /google uk english female/i, /\b(serena|kate|stephanie|martha|flo|shelley|sandy)\b/i,
+       /\b(samantha|ava|allison|susan|zoe|karen|moira|tessa|fiona|victoria)\b/i, /female|woman/i, /google us english/i]
+    : base === "ro" ? [/(alina).*(natural|online)/i, /\b(ioana|alina)\b/i, /google.*rom/i] : [/natural|online/i];
   for (const re of prefs) { const v = pool.find(v => re.test(v.name + " " + v.lang)); if (v) return v; }
   return pool.find(v => v.lang.toLowerCase().replace("_", "-") === lang) || pool[0] || null;
 }
@@ -210,7 +213,7 @@ function browserSpeak(clean) {
     parts.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p.trim());
       u.lang = voice ? voice.lang : cfg.lang; if (voice) u.voice = voice;
-      u.rate = cfg.rate; u.pitch = .95;
+      u.rate = cfg.rate; u.pitch = 1.02;
       if (i === parts.length - 1) u.onend = u.onerror = () => { if (id === speakId) { speaking = false; afterSpeak(); } resolve(); };
       speechSynthesis.speak(u);
     });
@@ -1157,8 +1160,12 @@ async function bootSequence() {
   await Promise.race([wxJob, wait(1500)]);
   await line("Atmospheric scan", wx ? `${wx.temp}° ${wx.city.toUpperCase()}` : "NO DATA", wx ? "ok" : "warn");
   await wait(350);
-  box.classList.add("out");
-  setTimeout(() => { box.hidden = true; box.classList.remove("out", "running"); }, 650);
+  const o = $("reactor").getBoundingClientRect(), cx = o.left + o.width / 2, cy = o.top + o.height / 2, R = Math.hypot(innerWidth, innerHeight);
+  const done = () => { box.hidden = true; box.classList.remove("out", "running"); box.getAnimations().forEach(a => a.cancel()); };
+  if (box.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    box.animate([{ clipPath: `circle(${R}px at ${cx}px ${cy}px)` }, { clipPath: `circle(${o.width * .3}px at ${cx}px ${cy}px)`, opacity: 1, offset: .85 }, { clipPath: `circle(${o.width * .3}px at ${cx}px ${cy}px)`, opacity: 0 }],
+      { duration: 900, easing: MORPH_EASE, fill: "forwards" }).finished.then(done, done);
+  else { box.classList.add("out"); setTimeout(done, 650); }
   const h = new Date().getHours();
   const part = h < 5 ? "You're up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   let g = `${part}, ${cfg.title}. Welcome home.`;
@@ -1363,17 +1370,51 @@ async function handle(raw) {
   return askAI(raw);
 }
 
-// ------------------------------------------------------------------ clean stage: reply card, sheets, light / dark
-// The full conversation and the workshop live in sheets that morph open; the stage shows only the latest exchange.
-function openSheet(id) {
-  document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("open", s.id === id && !s.classList.contains("open")));
-  const any = !!document.querySelector(".sheet.open");
-  $("scrim").classList.toggle("on", any);
-  $("wsBtn").classList.toggle("on", $("workshopPanel").classList.contains("open"));
-  $("histBtn").classList.toggle("on", $("commsPanel").classList.contains("open"));
-  if ($("commsPanel").classList.contains("open")) $("log").scrollTop = 1e9;
+// ------------------------------------------------------------------ morph: panels grow out of the button that opened them
+// The element (already at its final place) is moved onto the button and clipped to the button's pill shape,
+// then it grows into itself; closing runs the same morph back into the button.
+const MORPH_EASE = "cubic-bezier(.32,.72,0,1)";
+function morphShapes(el, from) {
+  const s = el.getBoundingClientRect(), b = from.getBoundingClientRect(), cs = getComputedStyle(el);
+  const r = parseFloat(cs.borderTopLeftRadius) || 24;
+  const dx = (b.left + b.width / 2) - (s.left + s.width / 2), dy = (b.top + b.height / 2) - (s.top + s.height / 2);
+  const ix = Math.max(0, (s.width - b.width) / 2), iy = Math.max(0, (s.height - b.height) / 2);
+  return [
+    { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(${iy}px ${ix}px round ${Math.min(b.width, b.height) / 2}px)`, opacity: .6 },
+    { transform: "translate(0px, 0px)", clipPath: `inset(0px 0px round ${r}px)`, opacity: 1 },
+  ];
 }
-function closeSheets() { document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open")); $("scrim").classList.remove("on"); $("wsBtn").classList.remove("on"); $("histBtn").classList.remove("on"); }
+function morphOpen(el, from) {
+  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  el.getAnimations().forEach(a => a.cancel());
+  return el.animate(morphShapes(el, from), { duration: 560, easing: MORPH_EASE }).finished.catch(() => {});
+}
+function morphClose(el, from) {
+  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  el.getAnimations().forEach(a => a.cancel());
+  return el.animate(morphShapes(el, from).reverse(), { duration: 380, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }).finished.catch(() => {});
+}
+
+// ------------------------------------------------------------------ clean stage: reply card, sheets, light / dark
+// The full conversation and the workshop live in sheets that morph out of their buttons; the stage shows only the latest exchange.
+const SHEET_BTN = { workshopPanel: "wsBtn", commsPanel: "histBtn" };
+async function closeSheet(sh) {
+  if (!sh.classList.contains("open") || sh.dataset.closing) return;
+  sh.dataset.closing = "1"; $(SHEET_BTN[sh.id]).classList.remove("on");
+  if (!document.querySelector(".sheet.open:not([data-closing])")) $("scrim").classList.remove("on");
+  await morphClose(sh, $(SHEET_BTN[sh.id]));
+  sh.classList.remove("open"); delete sh.dataset.closing; sh.getAnimations().forEach(a => a.cancel());
+}
+function closeSheets() { document.querySelectorAll(".sheet.open").forEach(closeSheet); }
+function openSheet(id) {
+  const sh = $(id);
+  if (sh.classList.contains("open") && !sh.dataset.closing) return closeSheet(sh);
+  document.querySelectorAll(".sheet.open").forEach(s => { if (s !== sh) closeSheet(s); });
+  delete sh.dataset.closing;
+  sh.classList.add("open"); $("scrim").classList.add("on"); $(SHEET_BTN[id]).classList.add("on");
+  if (id === "commsPanel") $("log").scrollTop = 1e9;
+  morphOpen(sh, $(SHEET_BTN[id]));
+}
 $("wsBtn").onclick = () => openSheet("workshopPanel");
 $("histBtn").onclick = () => openSheet("commsPanel");
 $("scrim").onclick = closeSheets;
@@ -1419,7 +1460,15 @@ function openSettings() {
   fillElVoices(elVoicesLoaded);
   $("sTheme").value = store.get("theme", "lumen"); $("sSfx").checked = store.get("sfx", "1") === "1"; $("sBoot").checked = store.get("boot", "1") === "1";
   $("settings").showModal();
+  morphOpen($("settings"), $("settingsBtn"));
 }
+async function closeSettings() {
+  const d = $("settings"); if (!d.open || d.dataset.closing) return;
+  d.dataset.closing = "1"; await morphClose(d, $("settingsBtn")); d.close(); delete d.dataset.closing; d.getAnimations().forEach(a => a.cancel());
+}
+$("settings").addEventListener("cancel", e => { e.preventDefault(); closeSettings(); });
+$("settings").querySelector("form").addEventListener("submit", e => { e.preventDefault(); closeSettings(); });
+$("settings").addEventListener("click", e => { if (e.target === $("settings")) closeSettings(); });
 function fillModels(list) {
   const sel = $("sModel"), cur = cfg.model;
   const all = [...new Set(["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest", cur, ...list])].filter(Boolean);

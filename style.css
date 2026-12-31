@@ -189,13 +189,12 @@ body {
 [data-mode="dark"] .scrim { background: rgba(0, 0, 0, .5); }
 .scrim.on { opacity: 1; pointer-events: auto; }
 .sheet {
-  position: fixed; z-index: 31; left: 50%; bottom: calc(84px + var(--safe-b)); width: min(680px, calc(100vw - 24px)); height: min(72vh, 760px);
-  transform: translateX(-50%); display: flex; flex-direction: column;
+  position: fixed; z-index: 31; left: 0; right: 0; margin: 0 auto; bottom: calc(84px + var(--safe-b)); width: min(680px, calc(100vw - 24px)); height: min(72vh, 760px);
+  display: flex; flex-direction: column; visibility: hidden; pointer-events: none;
   background: var(--surface-solid); border: 1px solid var(--border); border-radius: 28px; box-shadow: var(--shadow);
-  clip-path: inset(calc(100% - 44px) 38% 0 38% round 999px); opacity: 0; pointer-events: none;
-  transition: clip-path .55s var(--morph), opacity .25s;
 }
-.sheet.open { clip-path: inset(0 0 0 0 round 28px); opacity: 1; pointer-events: auto; }
+.sheet.open { visibility: visible; pointer-events: auto; }
+.sheet[data-closing] { pointer-events: none; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 22px 12px; font-weight: 600; font-size: 17px; border-bottom: 1px solid var(--border); }
 .panel-head .mono { font-size: 12px; font-weight: 500; margin-left: auto; }
 .panel-body { flex: 1; overflow-y: auto; padding: 14px 22px 20px; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
@@ -275,8 +274,13 @@ table.ws td.pr { text-align: right; white-space: nowrap; font-size: 12px; color:
 .boot-sub { color: var(--muted); letter-spacing: .24em; font-size: 11px; text-transform: uppercase; margin: 14px 0 30px; }
 .boot-lines { text-align: left; min-height: 150px; font-size: 13px; line-height: 1.9; color: var(--muted); margin-bottom: 24px; font-variant-numeric: tabular-nums; }
 .boot-lines .ok { color: var(--green); } .boot-lines .warn { color: var(--amber); }
-.boot.running #bootBtn { visibility: hidden; }
-.boot .btn { padding: 12px 34px; }
+.boot { animation: bootIn .9s var(--morph); }
+@keyframes bootIn { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(110% at 50% 50%); } }
+.boot .btn { width: 168px; height: 48px; justify-content: center; padding: 0; font-size: 14px;
+  transition: width .55s var(--morph), border-radius .55s var(--morph), color .2s, background .4s, border-color .4s; }
+.boot.running #bootBtn { width: 48px; border-radius: 50%; color: transparent; pointer-events: none; border-color: transparent;
+  background: linear-gradient(135deg, rgb(var(--c)), rgb(var(--c-hi))); animation: bootDot 1.6s var(--morph) .5s infinite; }
+@keyframes bootDot { 0%, 100% { border-radius: 50%; transform: none; } 33% { border-radius: 42% 58% 55% 45% / 50% 40% 60% 50%; transform: scale(1.08) rotate(30deg); } 66% { border-radius: 30%; transform: scale(.92) rotate(90deg); } }
 body.party .hud { transition: color .4s; }
 
 /* ---------- hand control ---------- */
@@ -300,7 +304,6 @@ body.party .hud { transition: color .4s; }
 /* ---------- settings ---------- */
 dialog { padding: 0; border: 1px solid var(--border); border-radius: 26px; background: var(--surface-solid); color: var(--text);
   width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); box-shadow: 0 30px 90px rgba(0, 0, 0, .25); }
-dialog[open] { animation: morphIn .5s var(--morph); }
 dialog::backdrop { background: rgba(20, 10, 40, .25); }
 [data-mode="dark"] dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .settings-inner { display: flex; flex-direction: column; max-height: calc(100dvh - 42px); }
