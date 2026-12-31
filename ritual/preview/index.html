@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<title>Ritual preview</title>
+<meta name="claude:search" content="Interactive preview of Ritual, a Romanian habit tracker for iPhone, iPad, Mac and Apple Watch. Choose fears, colours and a shape, tick tasks, take a daily courage task, log moods, earn XP, spend it on timed rewards, repair streaks, track spending and see activity and readiness scores. Glass interface in a phone frame with a watch; sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@property --hot{syntax:"<color>";inherits:true;initial-value:#e2335d}@property --glow{syntax:"<color>";inherits:true;initial-value:#ff8a4c}
+@property --on{syntax:"<color>";inherits:true;initial-value:#fff}@property --ink{syntax:"<color>";inherits:true;initial-value:#3b1530}
+@property --m0{syntax:"<color>";inherits:true;initial-value:#ff9fa6}@property --m1{syntax:"<color>";inherits:true;initial-value:#ffc796}
+@property --m2{syntax:"<color>";inherits:true;initial-value:#c9b6ff}@property --m3{syntax:"<color>";inherits:true;initial-value:#ffe3c4}
+:root{--spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);--ease:cubic-bezier(.22,1,.36,1)}
+body{--card:#ffffff80;--line:#ffffffa8;--glass:#ffffff5c;transition:--hot .7s,--glow .7s,--on .7s,--ink .7s,--m0 .7s,--m1 .7s,--m2 .7s,--m3 .7s}
+body.dark{--card:#ffffff17;--line:#ffffff2b;--glass:#ffffff20;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:var(--m0);overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;min-height:44px;padding:0;transition:scale .5s var(--spring)}button:active{scale:.95}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:750;letter-spacing:-.02em}h2{font-size:19px;font-weight:700;margin:26px 4px 10px}
+small{font-size:13px;opacity:.78}b small{font-weight:500}
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:56px}
+.phone{position:relative;width:100%;height:100%;overflow:hidden;contain:strict;background:radial-gradient(90% 45% at 85% 0,var(--m3),transparent),radial-gradient(90% 55% at 0 35%,var(--m1),transparent),radial-gradient(110% 60% at 100% 100%,var(--m2),transparent),var(--m0)}
+.side{display:none}
+main{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:26px 18px 130px;scrollbar-width:none}main::-webkit-scrollbar,.sheet::-webkit-scrollbar,.ob::-webkit-scrollbar{display:none}
+.top{display:flex;align-items:center;gap:8px}.top h1{flex:1}
+.glass{background:var(--glass);backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);border:1px solid var(--line);box-shadow:inset 0 1px 1px #ffffff60,0 8px 24px #0000001c}
+.xp{border-radius:99px;padding:0 14px;height:44px;display:grid;place-items:center;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rnd{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.hero{position:relative;height:262px;display:grid;place-items:center;margin-top:8px}
+.hero svg{position:absolute;inset:0;margin:auto;width:262px;height:262px;overflow:visible;animation:spin 40s linear infinite;will-change:transform}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero div{position:relative;text-align:center;color:var(--on)}.hero b{display:block;font-size:62px;line-height:1;font-weight:800;letter-spacing:-.04em}.hero span{font-weight:650}
+.card{background:var(--card);border-radius:26px;padding:16px 18px;border:1px solid var(--line);width:100%;text-align:left}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.two b{display:block;font-size:22px}.two .n{font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
+.list{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:24px;padding:12px 14px;background:var(--card);border:1px solid var(--line)}
+.row>span{flex:1}.row b{display:block;font-weight:650;font-size:17px}.row i{font-style:normal;font-weight:700;white-space:nowrap}.row .tick{width:44px;height:44px;flex:none;overflow:visible}.row.done b{opacity:.6}
+.ico{width:44px;height:44px;flex:none;border-radius:15px;background:var(--glass);display:grid;place-items:center}
+svg.s{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dare{background:linear-gradient(135deg,var(--glow),var(--hot));color:var(--on);border:0;margin-top:10px}.dare p{font-size:21px;font-weight:700;line-height:1.2;margin:8px 0 12px}
+.dots{display:flex;gap:5px;margin-bottom:14px}.dots i{height:6px;flex:1;border-radius:9px;background:currentColor;opacity:.3}.dots i.y{opacity:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--hot);color:var(--on);border-radius:99px;padding:0 20px;font-weight:700}.btn:disabled{opacity:.35;cursor:default}.btn.g{background:var(--glass);color:inherit;border:1px solid var(--line)}.dare .btn{background:var(--on);color:var(--hot)}.dare .btn.g{background:none;color:var(--on);border-color:currentColor}.wide{width:100%}
+.mood{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.mood button{border-radius:20px;background:var(--glass);padding:10px 2px;font-size:13px;font-weight:600;display:grid;justify-items:center;gap:4px}.mood .y{background:var(--hot);color:var(--on)}
+.big{font-size:52px;font-weight:800;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.bar{display:block;height:10px;border-radius:9px;background:var(--glass);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--hot);transform-origin:left}
+.met{margin-top:14px}.met p{display:flex;justify-content:space-between}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:13px}.cal div{display:grid;place-items:center;aspect-ratio:1;position:relative}.cal svg{position:absolute;inset:0;width:100%;height:100%}.cal .y{color:var(--on);font-weight:700}.cal span{position:relative}
+.bars{display:flex;align-items:flex-end;gap:9px;height:150px;margin-top:16px}.bars div{flex:1;text-align:center;font-size:13px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.bars i{display:block;border-radius:12px;background:var(--hot);margin:4px 0;transform-origin:bottom}.bars div:not(:last-child) i{opacity:.45}
+.bad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;text-align:center;font-size:13px;line-height:1.2}.bad svg{display:block;width:54px;height:54px;margin:0 auto 5px}.bad .n{opacity:.42}
+.apple{background:#000;color:#fff;border-radius:16px;width:100%;height:52px;font:600 19px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}.dark .apple{background:#fff;color:#000}.apple svg{width:20px;height:20px;fill:currentColor;margin-top:-3px}
+nav{position:absolute;left:14px;right:84px;bottom:20px;height:64px;border-radius:99px;display:flex;padding:5px;z-index:3;transition:right .5s var(--ease)}
+nav button{flex:1;display:grid;place-items:center;border-radius:99px;z-index:1}nav button[aria-current=page]{color:var(--hot)}
+nav em{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:99px;background:var(--card);transition:translate .7s var(--spring)}
+.morph{position:absolute;right:14px;bottom:20px;width:64px;height:64px;border-radius:32px;overflow:hidden;z-index:4;transition:width .55s var(--ease),height .55s var(--ease),border-radius .55s,opacity .3s}
+.morph.off{opacity:0;pointer-events:none}.morph.open{width:calc(100% - 28px);height:var(--h);border-radius:36px;background:color-mix(in srgb,var(--m3) 94%,transparent)}
+.morph>button{position:absolute;right:0;bottom:0;width:62px;height:62px;display:grid;place-items:center;z-index:2}.morph>button svg{transition:rotate .6s var(--spring)}.morph.open>button svg{rotate:135deg}
+form{position:absolute;inset:0;padding:22px 20px;opacity:0;visibility:hidden;transition:opacity .15s;display:flex;flex-direction:column;gap:12px}.open form{opacity:1;visibility:visible;transition:opacity .3s .2s}form h1{font-size:25px}
+label{font-size:14px;font-weight:600;display:grid;gap:5px}
+input:not([type=checkbox],[type=range]),select{width:100%;height:48px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:17px}input[type=color]{padding:5px}input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+.sw{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:16px}.sw input{appearance:none;width:58px;height:32px;border-radius:99px;background:var(--glass);border:1px solid var(--line);position:relative;margin:0;transition:background .3s}.sw input::after{content:"";position:absolute;left:2px;top:2px;width:32px;height:26px;border-radius:99px;background:#fff;box-shadow:0 2px 6px #0003;transition:translate .5s var(--spring)}.sw input:checked{background:var(--hot)}.sw input:checked::after{translate:20px 0}
+.veil{position:absolute;inset:0;background:#0000004d;opacity:0;pointer-events:none;transition:opacity .35s;z-index:5}.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:14px;right:14px;top:14px;max-height:calc(100% - 28px);overflow-y:auto;scrollbar-width:none;border-radius:38px;background:color-mix(in srgb,var(--m3) 60%,var(--m0));visibility:hidden;z-index:6;will-change:transform,clip-path}.sheet.on{visibility:visible}.sheet>div{padding:24px 20px;display:grid;gap:14px}.away{visibility:hidden}
+.pre{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pre button{border-radius:22px;height:86px;border:3px solid #ffffff60;font-weight:700;font-size:14px;display:grid;place-items:center;align-content:center;gap:6px;color:#23121c}.pre button.y{border-color:var(--ink)}.pre i{width:30px;height:30px;border-radius:50%}
+.seg{display:flex;border-radius:99px;background:var(--glass);padding:3px}.seg button{flex:1;border-radius:99px;font-weight:600;font-size:15px}.seg .y{background:var(--hot);color:var(--on)}
+.ob{position:absolute;inset:0;z-index:7;padding:54px 24px 30px;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:14px;background:inherit;transition:opacity .5s,transform .6s var(--ease)}.ob.out{opacity:0;transform:scale(1.06);pointer-events:none}.ob p{font-size:17px}.ob footer{margin-top:auto;display:grid;gap:10px}
+.fear{display:flex;flex-wrap:wrap;gap:8px}.fear button{border-radius:99px;padding:0 16px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}.fear .y{background:var(--hot);color:var(--on)}
+.party{position:absolute;inset:0;z-index:8;overflow:hidden;color:var(--on);display:flex;flex-direction:column;justify-content:center;gap:18px;padding:36px 32px;text-align:center;visibility:hidden}.party.on{visibility:visible}.party .bloom{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;will-change:transform}.party h1{font-size:40px}.party p{font-size:20px;font-weight:600;line-height:1.35}.party>*:not(.bloom,.pt){position:relative}.party .btn{background:var(--on);color:var(--hot);align-self:center;padding:0 30px}
+.pt{position:absolute;left:50%;top:50%;width:26px;height:38px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%;background:var(--on);opacity:0;will-change:transform,opacity}
+.toast{position:absolute;left:50%;top:18px;translate:-50% -90px;border-radius:26px;padding:12px 20px;font-weight:700;width:max-content;max-width:90%;text-align:center;transition:translate .6s var(--ease);z-index:9;background:var(--ink);color:var(--m0)}.toast.on{translate:-50% 0}
+.wid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wid .sq{aspect-ratio:1;border-radius:28px;padding:16px;background:linear-gradient(150deg,var(--glow),var(--hot));color:var(--on);display:flex;flex-direction:column;justify-content:space-between}.wid .lk{border-radius:28px;background:#14101a;color:#fff;padding:14px;display:grid;gap:8px;align-content:center;text-align:center}.lk b{font-size:34px;line-height:1;font-weight:600}
+@media(min-width:680px) and (min-height:560px){
+.phone{width:min(400px,46vh);min-width:372px;height:min(850px,94vh);border-radius:58px;box-shadow:0 0 0 3px #b9a7ad,0 0 0 12px #1c1216,0 40px 90px #0000004d}
+main{padding-top:30px}body{background:linear-gradient(160deg,var(--m3),var(--m1) 40%,var(--m2))}
+.side{display:block;width:210px;text-align:center}
+.watch{position:relative;width:196px;height:236px;margin:64px auto 78px;border-radius:58px;background:#000;color:#fff1ec;box-shadow:0 0 0 7px #2b2226,0 0 0 10px #93868b,0 24px 50px #0003;z-index:1;padding:20px 14px;text-align:left}
+.watch::before,.watch::after{content:"";position:absolute;left:26px;right:26px;height:70px;background:var(--hot);z-index:-1}.watch::before{top:-74px;border-radius:26px 26px 0 0}.watch::after{bottom:-74px;border-radius:0 0 26px 26px}
+.watch header{display:flex;justify-content:space-between;font-weight:700;font-size:15px;padding:0 10px 6px}
+.watch .row{padding:3px 10px;border-radius:17px;background:#ffffff20;border:0;margin-bottom:6px;gap:8px}.watch .row b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.watch .tick{width:30px;height:38px}}
+@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="stage">
+<div class="phone" id="phone"><main id="main"></main><nav class="glass" id="nav"><em id="em"></em></nav>
+<div class="morph glass" id="morph"><form id="form"></form><button id="plus" aria-label="Adaugă"><svg class="s" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button></div>
+<div class="veil" id="veil"></div><section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalii"></section>
+<section class="ob out" id="ob" hidden></section><section class="party" id="party" role="dialog" aria-label="Zi completă"></section>
+<div class="toast" id="toast" role="status"></div></div>
+<div class="side"><div class="watch" id="watch"></div><p><small>Date de exemplu. Apasă pe orice.</small></p></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),all=(q,r=document)=>[...r.querySelectorAll(q)],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,night=matchMedia('(prefers-color-scheme:dark)');
+const P={sun:'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1.500v2M12 20.500v2M1.500 12h2M20.500 12h2M4.600 4.600 6 6M18 18l1.400 1.400M4.600 19.400 6 18M18 6l1.400-1.400',gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 7 6.500 7.500 4.500S11 3 12 8c1-5 4-5.500 4.500-3.500S15 8 12 8',card:'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M2 10h20M6 15h4',heart:'M12 20.500S3 15 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 15 12 20.500 12 20.500',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c.5-4 4-6 8-6s7.500 2 8 6',cash:'M2 6h20v12H2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',star:'M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.300L12 17l-5.600 3.200 1.200-6.300L3 9.600l6.300-.8z',brush:'M20 3c-5 2-9 6-11 10l3 3c4-2 7-6 8-13M8 14c-3 0-4 2-4 4 0 1-1 2-2 2 4 2 9 1 9-3',rain:'M7 14a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1A3.500 3.500 0 0 1 17 14zM8 17l-1 4M12 17l-1 4M16 17l-1 4',cloud:'M7 18a4.500 4.500 0 0 1 0-9 5.800 5.800 0 0 1 11 1 4 4 0 0 1-1 8z',part:'M7 20a4 4 0 0 1 0-8 5 5 0 0 1 9.500 1A3.500 3.500 0 0 1 16 20zM15 9a4 4 0 0 1 5.500 5M16 2.500v2M21.500 5 20 6.500M23 11h-1.500',music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',play:'M7 4.500v15l12-7.500z',pause:'M8 5v14M16 5v14',next:'M5 5v14l10-7zM19 5v14',shield:'M12 2.500 4 5.500v6c0 5 3.500 8.500 8 10 4.500-1.500 8-5 8-10v-6zM8.500 12l2.500 2.500 4.500-5'};
+const ic=n=>`<svg class="s" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+const apple='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.960-1.040-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
+// colours: same rules as Palette.swift
+const looks=[['Zori','#e2335d','#ff9fa6'],['Ocean','#0a6fd6','#8fc9ff'],['Pădure','#1e8a4c','#a5dbae'],['Lavandă','#7a3fe0','#c9b6ff'],['Nisip','#c2571a','#ffd0a0'],['Grafit','#2f2f3a','#c9c9d2']];
+const cl=v=>Math.min(1,Math.max(0,v)),H=(h,s,b)=>({h:h-Math.floor(h),s:cl(s),b:cl(b)});
+const hex=x=>{const [r,g,b]=[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),t=Math.max(r,g,b),d=t-Math.min(r,g,b);let h=0;if(d)h=t==r?(g-b)/d:t==g?2+(b-r)/d:4+(r-g)/d;return H(h/6,t?d/t:0,t)};
+const rgb=c=>[5,3,1].map(n=>{const k=(n+c.h*6)%6;return c.b-c.b*c.s*Math.max(0,Math.min(k,4-k,1))}),css=c=>`rgb(${rgb(c).map(v=>Math.round(v*255))})`;
+const lum=c=>{const [r,g,b]=rgb(c).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b},con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const paint=()=>{const L=S.look,d=L.mode=='dark'||L.mode=='system'&&(document.documentElement.dataset.theme||(night.matches?'dark':'light'))=='dark',g=hex(L.bg),k=Math.min(1,g.s/.35),y=1-k,bl=(a,s,b)=>H(g.h+a/360,s*k,b);
+ const q=Math.min(75,Math.max(-75,(265-g.h*360+540)%360-180)),m=d?[bl(0,.55,.24),bl(-30,.6,.36),bl(q,.58,.27),bl(25,.55,.42)]:[bl(0,.38,1-.18*y),bl(30,.4,1-.1*y),bl(q,.28,1-.26*y),bl(38,.24,1-.04*y)];let a=hex(L.accent);
+ for(let i=0;i<60&&con(a,m[0])<(d?4.5:3);i++)a=d?H(a.h,a.s-.02,a.b+.04):H(a.h,a.s,a.b-.02);const w=H(a.h+28/360,a.s*.9,a.b+.12),W=H(0,0,1),B=H(a.h,.6,.12),worst=c=>Math.min(con(c,a),con(c,w));
+ const v={hot:a,glow:w,on:worst(W)>=2.6||worst(W)>=worst(B)?W:B,ink:d?H(g.h,.06*k,1):H(g.h-.05,.64*k,.2),m0:m[0],m1:m[1],m2:m[2],m3:m[3]};for(const n in v)document.body.style.setProperty('--'+n,css(v[n]));document.body.classList.toggle('dark',d)};
+const fears=[['Vorbitul în public',['Vorbește 1 minut cu voce tare, singur, despre ziua ta.','Înregistrează-te video 2 minute și uită-te până la capăt.']],['Să fiu refuzat',['Cere un mic favor cuiva apropiat.','Întreabă într-un magazin dacă au o reducere.']],['Să vorbesc cu necunoscuți',['Salută 3 oameni pe care nu îi cunoști.','Fă un compliment sincer unui necunoscut, într-un loc public.']],['Apelurile telefonice',['Trimite un mesaj vocal în loc de text.','Sună pe cineva drag, fără să anunți înainte.']],['Ce cred alții despre mine',['Poartă azi ceva ce îți place, dar de obicei eviți.']],['Eșecul',['Încearcă 15 minute ceva la care ești începător.']],['Să spun „nu”',['Refuză azi un lucru mic pe care nu îl vrei.']],['Singurătatea',['Fă o plimbare de 20 de minute singur, ziua.']],['Înălțimile',['Stai 2 minute la o fereastră închisă de la etajul 2 sau 3.']],['Spațiile închise',['Mergi un etaj cu liftul, cu cineva.']],['Insectele și păianjenii',['Uită-te un minut la un desen cu un păianjen.']],['Întunericul',['Stai 2 minute în camera ta, cu lumina stinsă.']]];
+const safe='Mergi în ritmul tău și oprește-te dacă e prea mult. Dacă o frică îți dă atacuri de panică sau îți blochează viața, vorbește cu un psiholog.';
+const moods=[['Greu','rain','Îmi pare rău că e greu. Sunt {p} de tine că ai spus-o.'],['Așa și-așa','cloud','E în regulă. Un pas mic e destul azi.'],['Bine','part','Mă bucur. Ține-o tot așa.'],['Super','sun','Asta vreau să aud. Sunt {p} de tine.']];
+let S={tab:0,bal:340,earned:940,streak:6,lost:false,name:'',voice:'f',mood:null,ob:0,pick:0,seen:false,fears:[],dare:false,run:null,links:[],song:0,play:true,pos:40,budget:1500,look:{accent:'#e2335d',bg:'#ff9fa6',n:9,mode:'system'},
+ tasks:[['Patul făcut','08:00',10,1,1],['Spălat pe dinți','08:00',10,1,1],['Duș de dimineață','08:15',10,0,1],['Citit 20 de minute','21:00',20,0,0]].map(([n,t,x,d,b])=>({n,t,x,d,b})),
+ rewards:[['O oră de joacă',60,60],['Un episod din serial',40,45],['Ceva dulce',50,0]].map(([n,c,m])=>({n,c,m})),
+ spend:[['Kaufland',87.4,'card'],['Cafea',14,'cash'],['OMV',210,'card'],['Piață',46.5,'cash']].map(([n,v,s])=>({n,v,s}))};
+const tabs=[['Azi','sun'],['Recompense','gift'],['Bani','card'],['Activitate','heart'],['Profil','user']];
+const lei=v=>v.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' lei',proud=()=>S.voice=='f'?'mândră':'mândru';
+const wave=(c,r,a,n)=>{let p='';for(let i=0;i<=96;i++){const t=i/96*Math.PI*2,q=r*(1-a+a*Math.cos(n*t));p+=(i?'L':'M')+(c+q*Math.cos(t)).toFixed(1)+' '+(c+q*Math.sin(t)).toFixed(1)}return p+'Z'};
+const seal=(y,ex='')=>`<path data-amp="${y?1:0}" d="${wave(22,20,y?.09:0,S.look.n)}" fill="${y?'var(--hot)':'transparent'}" stroke="var(--hot)" stroke-width="2" ${ex}/>`;
+const tick=d=>`<svg class="tick" viewBox="0 0 44 44">${seal(d)}${d?'<path d="M14 22.500l5.500 5.500L30 16.500" fill="none" stroke="var(--on)" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>':''}</svg>`;
+const row=(t,i)=>`<button class="row ${t.d?'done':''}" data-task="${i}" aria-pressed="${!!t.d}">${tick(t.d)}<span><b>${esc(t.n)}</b><small>${esc(t.t)}</small></span><i>+${t.x}</i></button>`;
+const done=()=>S.tasks.filter(t=>t.d).length,full=()=>done()==S.tasks.length;
+const ready=()=>{const m=S.tasks.filter(t=>t.t<'12:00'),k=m.filter(t=>t.d).length;return{k,n:m.length,v:Math.round((50*.9+20*.92+(m.length?30*k/m.length:0))/(m.length?100:70)*100)}};
+const level=()=>{let n=1;while(50*n*(n+1)<=S.earned)n++;const a=50*n*(n-1),b=50*n*(n+1);return{n,p:(S.earned-a)/(b-a),left:b-S.earned,t:['Început','Trezire','Ritm','Curaj','Echilibru','Forță','Claritate','Măiestrie','Legendă'][Math.min(n-1,8)]}};
+const dare=()=>{if(!S.fears.length)return null;const k=S.fears[S.pick%S.fears.length],f=typeof k=='string'?[esc(k),['Scrie ce te sperie exact și ce e cel mai rău care se poate întâmpla.']]:fears[k];return{f:f[0],t:f[1][0]}};
+const hero=(b,s)=>`<div class="hero"><svg viewBox="0 0 262 262"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--glow)"/><stop offset="1" stop-color="var(--hot)"/></linearGradient></defs><path id="blob" fill="url(#g)"/></svg><div><b>${b}</b><span>${s}</span></div></div>`;
+const moodRow=()=>`<div class="mood">${moods.map(([n,i],k)=>`<button data-mood="${k}" class="${S.mood===k?'y':''}" aria-pressed="${S.mood===k}">${ic(i)}${n}</button>`).join('')}</div>`;
+const met=a=>a.map(([n,v,g,p])=>`<div class="met"><p><span>${n}</span><b>${v} <small>${g}</small></b></p><u class="bar"><i style="width:${p}%"></i></u></div>`).join('');
+const pal=()=>`<div class="pre">${looks.map(([n,a,b])=>`<button data-look="${a},${b}" class="${S.look.accent==a&&S.look.bg==b?'y':''}" style="background:${b}"><i style="background:${a}"></i>${n}</button>`).join('')}</div>`;
+const fearList=()=>`<div class="fear">${fears.map(([n],i)=>`<button data-fear="${i}" class="${S.fears.includes(i)?'y':''}" aria-pressed="${S.fears.includes(i)}">${n}</button>`).join('')}${S.fears.filter(x=>typeof x=='string').map(x=>`<button data-own="${esc(x)}" class="y" aria-label="Scoate: ${esc(x)}">${esc(x)} ×</button>`).join('')}<button id="other" aria-expanded="false">Altceva</button><div id="obox" hidden style="width:100%"><label for="own">Scrie tu ce te sperie<input id="own" maxlength="40" placeholder="Zborul cu avionul" autocomplete="off"></label><button class="btn" id="addown" style="margin-top:8px;border:0;background:var(--hot);color:var(--on)">Adaugă</button></div></div>`;
+const name=k=>typeof k=='string'?k:fears[k][0];
+const spin=b=>{const n=S.fears.length,old=S.seen?S.pick%n:-1,c=b.closest('.dare'),p=c.querySelector('p');let to;do to=Math.random()*n|0;while(n>1&&to==old);const end=()=>{S.pick=to;S.seen=true;draw();const e=document.querySelector('.dare');if(!calm&&e)e.animate([{transform:'scale(.94)'},{transform:'none'}],{duration:700,easing:getComputedStyle(document.documentElement).getPropertyValue('--spring')||'ease-out'})};
+ if(calm||n<2)return end();all('button',c).forEach(x=>x.disabled=true);p.style.minHeight=p.offsetHeight+'px';let i=0;const step=()=>{if(!p.isConnected)return end();if(i>=11)return end();p.textContent=name(S.fears[(to+11-i)%n]);p.animate([{opacity:0,transform:'translate3d(0,14px,0)'},{opacity:1,transform:'none'}],{duration:70+i*14,easing:'ease-out'});setTimeout(step,70+i*i*2.6);i++};step()};
+const addOwn=()=>{const v=$('own').value.trim();if(!v)return;if(!S.fears.includes(v))S.fears.push(v);const o=$('own').closest('.fear');o.outerHTML=fearList()};
+const links=[['health','Apple Health','heart','Pași, exercițiu și energie','Deschide Ritual pe iPhone, apoi Profil, Conexiuni, Apple Health. iOS te întreabă ce date dai; apasă „Activează tot”.'],['sleep','Somn','cloud','Din Apple Watch sau iPhone, pentru readiness','Poartă ceasul noaptea și pornește Sleep Focus din aplicația Health. Ritual citește somnul de acolo, odată cu Apple Health.'],['pay','Apple Pay','card','Plățile cu telefonul intră singure la Bani','În Shortcuts: Automation, Transaction, alege cardurile, apoi acțiunea „Adaugă cheltuială cu cardul” din Ritual. Prinde plățile contactless, nu și pe cele online.'],['spotify','Spotify','music','Muzica ta pe ecranul Azi','Te conectezi cu contul tău Spotify. Spotify cere abonament Premium pentru conexiunea asta.']];
+const linkRows=()=>`<div class="list">${links.map(([k,n,i,t])=>`<button class="row" data-open="link-${k}"><div class="ico">${ic(i)}</div><span><b>${n}</b><small>${t}</small></span><i style="font-size:14px">${S.links.includes(k)?'Conectat':'Conectează'}</i></button>`).join('')}</div>`;
+const songs=[['Dimineață lentă','Piesă de exemplu',194],['Pas cu pas','Piesă de exemplu',221],['Lumină','Piesă de exemplu',176]];
+const player=()=>{if(!S.links.includes('spotify'))return `<button class="row" data-open="link-spotify" style="margin-top:10px"><div class="ico">${ic('music')}</div><span><b>Muzica ta aici</b><small>Conectează Spotify</small></span></button>`;const x=songs[S.song%3];return `<div class="card" style="margin-top:10px"><div style="display:flex;align-items:center;gap:12px"><div class="ico" style="background:linear-gradient(135deg,var(--glow),var(--hot));color:var(--on)">${ic('music')}</div><span style="flex:1"><b style="display:block">${x[0]}</b><small>${x[1]}, Spotify</small></span><button class="rnd" id="play" aria-label="${S.play?'Pauză':'Redă'}">${ic(S.play?'pause':'play')}</button><button class="rnd" id="next" aria-label="Piesa următoare">${ic('next')}</button></div><u class="bar" style="height:5px"><i id="seek" style="width:100%;transform:scaleX(${S.pos/x[2]});transition:transform 1s linear"></i></u></div>`};
+const views=[
+()=>{const r=ready(),d=dare();return `<div class="top"><h1>Bună${S.name?', '+esc(S.name):' dimineața'}</h1><button class="rnd glass" data-open="look" aria-label="Customizează">${ic('brush')}</button><div class="xp glass">${S.bal} XP</div></div>
+${hero(done()+'/'+S.tasks.length,full()?'Zi completă':'taskuri azi')}
+<div class="two"><button class="card" data-open="day"><small>Scorul zilei</small><span class="n" style="display:block">74</span><small>Activitate</small></button><button class="card" data-open="ready"><small>Readiness</small><span class="n" style="display:block">${r.v}</span><small>Somn și dimineață</small></button></div>${player()}
+<div class="card dare">${d&&!S.seen?`<b>Task norocos, +30 XP</b><p id="slot">Ce frică înfrunți azi?</p><button class="btn" id="reveal">Descoperă</button>`:d?`<b>Task norocos, +30 XP</b><p>${d.t}</p><div class="dots"><i class="${S.dare?'y':''}"></i><i></i><i></i><i></i><i></i></div><div class="acts"><button class="btn" id="dare">${S.dare?'Făcut. Bravo!':'Am făcut-o'}</button>${S.dare||S.fears.length<2?'':'<button class="btn g" id="skip">Alta</button>'}</div><small style="display:block;margin-top:10px">Pasul 1 din 5: ${d.f}</small>`:`<b>Task norocos</b><p>Alege o frică și o depășim împreună, pas cu pas.</p><button class="btn" data-open="fear">Alege fricile</button>`}</div>
+<h2>De bază</h2><div class="list">${S.tasks.map((t,i)=>t.b?row(t,i):'').join('')}</div>
+<h2>Ale mele</h2><div class="list">${S.tasks.map((t,i)=>t.b?'':row(t,i)).join('')}</div>
+<h2>Cum te simți?</h2><div class="card"><b>${S.mood==null?'Sunt '+proud()+' de tine. Spune-mi cum e azi.':moods[S.mood][2].replace('{p}',proud())}</b>${moodRow()}</div>`},
+()=>{const l=level();return `<div class="top"><h1>Recompense</h1></div><p class="big" style="margin-top:20px"><span class="xp2">${S.bal}</span> XP</p><small>de cheltuit</small>
+${S.run?`<div class="card dare"><b>${esc(S.run.n)}</b><p class="big" id="clock" style="font-size:52px;margin:8px 0"></p><button class="btn" id="end">Termină</button></div>`:''}
+<div class="card" style="margin-top:12px"><b>Nivel ${l.n}, ${l.t}</b><u class="bar"><i style="width:${l.p*100}%"></i></u><small style="display:block;margin-top:6px">Încă ${l.left} XP până la nivelul ${l.n+1}</small></div>
+<h2>${S.lost?'Streak pierdut':'Streak: '+S.streak+' zile'}</h2><div class="card"><small>${S.lost?'Ai ratat o zi. Îl poți recupera.':'Începe să conteze de la 3 zile.'}</small>
+<div class="cal">${['L','M','M','J','V','S','D'].map(x=>`<small>${x}</small>`).join('')}${[...Array(28)].map((_,i)=>{const y=i<27&&![3,9,10,20].includes(i)&&!(S.lost&&i==26);return `<div class="${y?'y':''}"><svg viewBox="0 0 44 44">${y?seal(1):''}</svg><span>${i+1}</span></div>`}).join('')}</div>
+<div style="margin-top:14px">${S.lost?`<button class="btn" id="fix" ${S.bal<100?'disabled':''}>Recuperează cu 100 XP</button>`:'<button class="btn g" id="lose">Vezi cum arată o zi ratată</button>'}</div></div>
+<h2>Viciile mele</h2><div class="list">${S.rewards.map((r,i)=>`<div class="row"><div class="ico">${ic('star')}</div><span><b>${esc(r.n)}</b><small>${r.m?r.m+' min':'Fără limită'}</small></span><button class="btn" data-buy="${i}" ${S.bal<r.c?'disabled':''}>${r.c} XP</button></div>`).join('')}</div>
+<h2>Insigne</h2><div class="card bad">${[['Primul pas',1],['Pornit',1],['Constanță',1],['Curaj',S.dare],['O săptămână',0],['Fără frică',0],['O lună',0],['Suta',0]].map(([n,y])=>`<div class="${y?'':'n'}"><svg viewBox="0 0 44 44">${seal(y)}<path transform="translate(10 10)" d="${P[y?'star':'shield']}" fill="none" stroke="${y?'var(--on)':'var(--hot)'}" stroke-width="2"/></svg>${n}</div>`).join('')}</div>`},
+()=>{const sum=s=>S.spend.filter(e=>!s||e.s==s).reduce((a,e)=>a+e.v,0),t=sum(),p=Math.min(100,t/S.budget*100);return `<div class="top"><h1>Bani</h1></div><p class="big" style="margin-top:20px">${lei(t)}</p><small>cheltuiți luna asta</small>
+<div class="card" style="margin-top:12px"><b>${t>S.budget?'Ai depășit bugetul cu '+lei(t-S.budget):'Mai ai '+lei(S.budget-t)}</b><u class="bar"><i style="width:${p}%"></i></u><small style="display:block;margin-top:6px">Buget: ${lei(S.budget)}</small></div>
+<div class="two"><div class="card"><small>Card</small><b>${lei(sum('card'))}</b></div><div class="card"><small>Cash</small><b>${lei(sum('cash'))}</b></div></div>
+<h2>Cheltuieli</h2><div class="list">${S.spend.map(e=>`<div class="row"><div class="ico">${ic(e.s)}</div><span><b>${esc(e.n)}</b><small>${e.s=='card'?'Apple Pay':'Cash'}</small></span><i>${lei(e.v)}</i></div>`).join('')}</div>`},
+()=>`<div class="top"><h1>Activitate</h1></div>${hero(74,'scorul zilei')}
+<div class="card"><b>Zi bună. Te-ai mișcat, și se simte.</b>${met([['Pași','7.850','din 10.000',78],['Exercițiu','21 min','din 30 min',70],['Energie','360 kcal','din 500 kcal',72]])}</div>
+<h2>Readiness: ${ready().v}</h2><button class="card" data-open="ready"><b>7h 12m de somn</b><br><small>Vezi din ce e făcut scorul</small></button>
+<h2>Ultimele 7 zile</h2><div class="card"><b>Media: 61</b><div class="bars">${[['V',48],['S',82],['D',35],['L',57],['M',66],['M',65],['J',74]].map(([d,v])=>`<div>${v}<i style="height:${v}%"></i>${d}</div>`).join('')}</div></div>
+<h2>Săptămâna ta</h2><button class="card" data-open="week"><b>O săptămână solidă.</b><br><small>Vezi rezumatul</small></button>`,
+()=>`<div class="top"><h1>Profil</h1></div><div class="card" style="margin-top:14px;display:grid;gap:14px"><button class="apple" data-apple>${apple}Conectare cu Apple</button><label for="name">Cum te cheamă?<input id="name" value="${esc(S.name)}" placeholder="Numele tău" autocomplete="off"></label><label for="voice">Vocea mesajelor<select id="voice"><option value="f">Sunt mândră de tine</option><option value="m" ${S.voice=='m'?'selected':''}>Sunt mândru de tine</option></select></label></div>
+<h2>Aplicația ta</h2><div class="list"><button class="row" data-open="look"><div class="ico">${ic('brush')}</div><span><b>Customizează</b><small>Culori, formă, light sau dark</small></span></button><button class="row" data-open="fear"><div class="ico">${ic('shield')}</div><span><b>Fricile mele</b><small>${S.fears.length?S.fears.length+' alese':'Nicio frică aleasă'}</small></span></button></div>
+<h2>Conexiuni</h2>${linkRows()}
+<h2>Widget-uri</h2><div class="wid"><div class="sq"><b>Ritual</b><span><b class="big" style="font-size:46px">${done()}/${S.tasks.length}</b><br>Streak ${S.lost?0:S.streak} zile</span></div><div class="lk"><small>Lock screen</small><b>9:41</b><small>${done()}/${S.tasks.length} taskuri · ${ready().v} ready</small></div></div>
+<h2>Notificări</h2><div class="card">${met([['Citatul zilei','07:30','',0]]).replace(/<u.*?<\/u>/,'')}${met([['Cum te simți?','11, 15, 19','',0]]).replace(/<u.*?<\/u>/,'')}${met([['Scorul zilei','21:30','',0]]).replace(/<u.*?<\/u>/,'')}</div>
+<p style="margin-top:16px"><button class="btn g wide" id="again">Vezi din nou pornirea</button></p>`];
+const linkSheet=k=>{const l=links.find(x=>x[0]==k),y=S.links.includes(k);return `<h1>${l[1]}</h1><p>${l[4]}</p><small>Aici e doar o simulare. Conexiunea adevărată se face în aplicația instalată.</small><button class="btn wide" data-link="${k}">${y?'Deconectează':'Simulează conectarea'}</button><button class="btn g wide" data-close>Închide</button>`};
+const sheets={
+look:()=>`<h1>Customizează</h1>${pal()}<div class="two" style="margin:0"><label for="ca">Accent<input type="color" id="ca" value="${S.look.accent}"></label><label for="cb">Fundal<input type="color" id="cb" value="${S.look.bg}"></label></div><label for="cn">Forma<input type="range" id="cn" min="4" max="14" value="${S.look.n}"></label><div class="seg">${[['system','Automat'],['light','Light'],['dark','Dark']].map(([k,n])=>`<button data-mode="${k}" class="${S.look.mode==k?'y':''}">${n}</button>`).join('')}</div><button class="btn wide" data-close>Gata</button>`,
+fear:()=>`<h1>Ce vrei să depășești?</h1><p>Din ele îți fac taskul norocos. Începe ușor și crește treptat.</p>${fearList()}<small>${safe}</small><button class="btn wide" data-close>Gata</button>`,
+day:()=>`<h1>Scorul zilei</h1><p class="big">74 <small style="font-size:17px;letter-spacing:0">din 100</small></p><p>Zi bună. Te-ai mișcat, și se simte.</p>${met([['Pași','7.850','din 10.000',78],['Exercițiu','21 min','din 30 min',70],['Energie','360 kcal','din 500 kcal',72]])}<small>Din Apple Health.</small><button class="btn wide" data-close>Gata</button>`,
+ready:()=>{const r=ready();return `<h1>Readiness</h1><p class="big">${r.v} <small style="font-size:17px;letter-spacing:0">din 100</small></p><p>${r.v>=80?'Ești gata de orice. Fă azi lucrul greu.':r.v>=60?'Ai energie bună. Folosește dimineața.':'Merge, dar ia-o treptat.'}</p>${met([['Somn','7h 12m','din 8h',90],['Somn neîntrerupt','93%','',92],['Taskuri de dimineață',r.k+'/'+r.n,'',r.n?r.k/r.n*100:0]])}<small>Somnul vine din Apple Health sau Apple Watch.</small><button class="btn wide" data-close>Gata</button>`},
+week:()=>`<h1>O săptămână solidă.</h1><p class="big">86%</p><p>24 din 28 de taskuri, 5 zile complete și 380 XP.</p>${met([['Activitate','61','din 100',61],['Readiness','77','din 100',77],['Stare','Bine','',75]])}<p>Ai cheltuit ${lei(S.spend.reduce((a,e)=>a+e.v,0))}.</p><button class="btn wide" data-close>Gata</button>`};
+const forms=[
+()=>['Task nou',`<label for="fn">Ce vrei să faci?<input id="fn" required maxlength="40" placeholder="Sală" autocomplete="off"></label><label for="ft">La ce oră?<input id="ft" type="time" value="08:00" required></label><label for="fx">Câți XP primești?<input id="fx" type="number" min="5" max="50" step="5" value="10" required></label>`,410],
+()=>['Viciu nou',`<label for="fn">Ce îți oferi?<input id="fn" required maxlength="40" placeholder="O oră de joacă" autocomplete="off"></label><label for="fx">Cât costă, în XP?<input id="fx" type="number" min="10" step="10" value="50" required></label><label class="sw" for="fl">Limită de timp?<input type="checkbox" role="switch" id="fl"></label><label for="fm" id="lim" hidden>Câte minute?<input id="fm" type="number" min="1" max="600" value="30"></label>`,385],
+()=>['Cheltuială cash',`<label for="fx">Cât ai dat?<input id="fx" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="25"></label><label for="fn">Pe ce?<input id="fn" required maxlength="40" placeholder="Cafea" autocomplete="off"></label>`,325]];
+let amp=.13,raf=0,open=false,tt,cur=null,shown=S.bal;
+const shape=()=>{const b=$('blob');if(b)b.setAttribute('d',wave(131,120,amp,S.look.n))};
+// the outline is only rebuilt while it changes; the slow turn is a pure transform
+const morphTo=g=>{cancelAnimationFrame(raf);if(calm||Math.abs(g-amp)<.001){amp=g;return shape()}const a=amp,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);amp=k==1?g:g+(a-g)*Math.exp(-6*k)*Math.cos(10*k);shape();if(k<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+const pop=el=>{if(calm||!el)return;const t0=performance.now(),on=el.dataset.amp=='1',f=t=>{const k=Math.min(1,(t-t0)/600),g=on?.09:0,a=g+(on?.2:.12)*Math.exp(-5*k)*Math.cos(9*k)*(k<1);el.setAttribute('d',wave(22,20,Math.max(0,a),S.look.n));if(k<1&&el.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f);el.parentNode.animate([{transform:'scale(.7) rotate(-40deg)'},{transform:'none'}],{duration:800,easing:getComputedStyle(document.documentElement).getPropertyValue('--spring')||'ease-out'})};
+const count=()=>{const a=shown,b=S.bal;shown=b;if(a==b||calm)return;const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/600),v=Math.round(a+(b-a)*(1-(1-k)**4));all('.xp').forEach(e=>e.textContent=v+' XP');all('.xp2').forEach(e=>e.textContent=v);if(k<1)requestAnimationFrame(f)};f(t0)};
+const toast=s=>{$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2400)};
+const enter=(els,dx=0)=>calm||els.forEach((e,i)=>e.animate([{opacity:0,transform:`translate3d(${dx}px,${dx?0:18}px,0)`},{opacity:1,transform:'none'}],{duration:520,delay:Math.min(i,7)*32,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}));
+const clock=()=>{const c=$('clock');if(!S.run)return;const l=Math.max(0,Math.round((S.run.e-Date.now())/1000));if(!l){toast(S.run.n+' s-a terminat');S.run=null;return draw()}if(c)c.textContent=[l/3600|0,(l/60|0)%60,l%60].map((v,i)=>i?String(v).padStart(2,0):v).join(':')};
+const draw=()=>{const y=$('main').scrollTop;$('main').innerHTML=views[S.tab]();$('main').scrollTop=y;
+ $('em').style.translate=S.tab*100+'%';all('#nav button').forEach((b,k)=>k==S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('watch').innerHTML=`<header><span>Azi</span><span class="xpw">${S.bal} XP</span></header>`+S.tasks.slice(0,4).map(row).join('').replace(/<small>.*?<\/small>|<i>.*?<\/i>/g,'');
+ $('morph').classList.toggle('off',S.tab>2);$('nav').style.right=S.tab>2?'14px':'';shape();morphTo(S.tab==3?.03:.13*(1-done()/S.tasks.length));clock();count()};
+const setOpen=v=>{open=v;if(v){const [t,f,h]=forms[S.tab]();$('form').innerHTML=`<h1>${t}</h1>${f}<div><button class="btn">Salvează</button></div>`;$('morph').style.setProperty('--h',h+'px')}$('morph').classList.toggle('open',v);$('plus').setAttribute('aria-label',v?'Închide':'Adaugă')};
+let from=null,sel='',moving=null;
+// what you tap grows into the panel, and the panel shrinks back into it
+const pose=()=>{const p=$('sheet'),b=$('phone').getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,o=from,r=o.r??22,x=o.x-b.x-$('phone').clientLeft+o.w/2-p.offsetLeft-w/2,y=o.y-b.y-$('phone').clientTop+o.h/2-p.offsetTop-h/2,cy=Math.max(0,(h-o.h)/2),cx=Math.max(0,(w-o.w)/2);return{transform:`translate3d(${x}px,${y}px,0)`,clipPath:`inset(${cy}px ${cx}px round ${r}px)`}};
+const box=e=>{const q=e.getBoundingClientRect();return{x:q.x,y:q.y,w:q.width,h:q.height,r:Math.min(q.height/2,parseFloat(getComputedStyle(e).borderRadius)||22)}};
+const flat={transform:'translate3d(0,0,0)',clipPath:'inset(0px 0px round 38px)'};
+const sheet=(n,b)=>{const p=$('sheet');moving?.cancel();all('.away').forEach(e=>e.classList.remove('away'));
+ if(n){cur=n;sel=`#main [data-open="${n}"]`;p.innerHTML='<div>'+(n.startsWith('link-')?linkSheet(n.slice(5)):sheets[n]())+'</div>';p.scrollTop=0;
+  from=b?box(b):{x:innerWidth/2,y:innerHeight/2,w:60,h:60,r:30};const H=$('phone').clientHeight,by=$('phone').getBoundingClientRect().y,h=p.offsetHeight;p.style.top=Math.max(14,Math.min(H-h-14,from.y-by+from.h/2-h/2))+'px';
+  p.classList.add('on');$('veil').classList.add('on');b?.classList.add('away');p.querySelector('[data-close]')?.focus({preventScroll:true});if(calm)return;
+  moving=p.animate([pose(),flat],{duration:620,easing:'cubic-bezier(.25,1.12,.4,1)'});all(':scope>div>*',p).forEach((e,i)=>e.animate([{opacity:0,transform:'translate3d(0,14px,0)'},{opacity:1,transform:'none'}],{duration:420,delay:130+Math.min(i,8)*28,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}
+ else{cur=null;$('veil').classList.remove('on');draw();const e=document.querySelector(sel);if(e)from=box(e);if(calm||!from)return p.classList.remove('on');e?.classList.add('away');
+  all(':scope>div',p).forEach(x=>x.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}));
+  moving=p.animate([flat,pose()],{duration:430,easing:'cubic-bezier(.4,0,.1,1)',fill:'forwards'});const m=moving;m.onfinish=()=>{p.classList.remove('on');m.cancel();all('.away').forEach(x=>{x.classList.remove('away');x.animate([{opacity:.4},{opacity:1}],180)})}}};
+const obs=[
+()=>`<h1 style="font-size:46px">Ritual</h1><p>Zilele mici, făcute bine. Hai să-l facem al tău.</p><label for="on">Cum te cheamă?<input id="on" value="${esc(S.name)}" placeholder="Numele tău" autocomplete="off"></label><footer><button class="apple" data-apple>${apple}Continuă cu Apple</button><button class="btn g wide" data-next>Continuă fără cont</button></footer>`,
+()=>`<h1>De ce îți e frică?</h1><p>Alege ce vrei să depășești. Din ele îți fac taskul norocos: începe ușor, crește treptat și îți dă mai mult XP.</p>${fearList()}<small>Rămâne doar la tine. ${safe}</small><footer><button class="btn wide" data-next>Continuă</button></footer>`,
+()=>`<h1>Cum vrei să arate?</h1><p>Poți schimba oricând, din butonul cu pensula.</p>${pal()}<footer><button class="btn wide" data-next>Începe</button></footer>`];
+const onboard=()=>{const o=$('ob');if(S.ob>=obs.length){o.classList.add('out');setTimeout(()=>o.hidden=true,500);draw();enter([...$('main').children]);return}o.hidden=false;o.innerHTML=obs[S.ob]();o.scrollTop=0;requestAnimationFrame(()=>o.classList.remove('out'));enter([...o.children],S.ob?40:0)};
+const party=()=>{const d=dare(),L=[];if(S.mood===0)L.push('Azi mi-ai spus că e greu. Și totuși ai dus fiecare lucru până la capăt.');if(S.dare&&d)L.push(`Ai privit o frică în față: „${d.t.replace(/\.$/,'')}”. Asta nu se vede din afară, dar eu am văzut.`);
+ L.push(S.lost?'Ieri nu a ieșit. Azi te-ai întors. Asta e partea cea mai grea.':`Sunt ${S.streak} zile la rând în care ai ales să ai grijă de tine.`);if(L.length<3)L.push(`De la „${esc(S.tasks[0].n)}” până la „${esc(S.tasks.at(-1).n)}”, nu ai sărit nimic.`);
+ const p=$('party');p.innerHTML=`<svg class="bloom" viewBox="0 0 300 300"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--glow)"/><stop offset="1" stop-color="var(--hot)"/></linearGradient></defs><path d="${wave(150,140,.13,S.look.n)}" fill="url(#g2)"/></svg>${'<i class="pt"></i>'.repeat(calm?0:22)}<h1>${S.name?esc(S.name)+', toate.':'Toate.'} Chiar toate.</h1>${L.map(x=>`<p>${x}</p>`).join('')}<p>Dacă nu ți-a zis nimeni azi: sunt ${proud()} de tine.</p><button class="btn" id="bye">Închide ziua</button>`;p.classList.add('on');
+ const b=p.querySelector('.bloom');b.style.transform='scale(5)';if(calm)return;
+ b.animate([{transform:'scale(0) rotate(-120deg)'},{transform:'scale(1) rotate(-30deg)',offset:.45,easing:'cubic-bezier(.6,0,.2,1)'},{transform:'scale(5) rotate(0)'}],{duration:1700,easing:'cubic-bezier(.22,1,.36,1)'});
+ all('.pt',p).forEach((e,i)=>{const a=i*2.4,r=150+i*11,x=Math.cos(a)*r*.8,y=Math.sin(a)*r;e.animate([{transform:'translate3d(0,0,0) scale(.2)',opacity:0},{transform:`translate3d(${x}px,${y}px,0) rotate(${a*60}deg) scale(1)`,opacity:.5,offset:.3},{transform:`translate3d(${x+Math.sin(i)*40}px,${y+190}px,0) rotate(${a*60+200}deg) scale(.7)`,opacity:0}],{duration:6500+i*120,delay:700+i*25,iterations:Infinity,easing:'ease-out'})});
+ all('h1,p,button',p).forEach((e,i)=>e.animate([{opacity:0,transform:'translate3d(0,26px,0)'},{opacity:1,transform:'none'}],{duration:900,delay:1200+i*850,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))};
+const setLook=()=>{paint();shape();if(cur)all('.pre button').forEach(b=>b.classList.toggle('y',b.dataset.look==S.look.accent+','+S.look.bg))};
+$('nav').insertAdjacentHTML('beforeend',tabs.map(([n,i],k)=>`<button data-tab="${k}" aria-label="${n}">${ic(i)}</button>`).join(''));
+$('veil').onclick=()=>sheet(null);
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='own')addOwn();if(e.key=='Escape'){if(cur)sheet(null);else if(open)setOpen(false)}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab!=null){const dir=Math.sign(+d.tab-S.tab);S.tab=+d.tab;setOpen(false);draw();$('main').scrollTop=0;if(dir)enter([...$('main').children],dir*46);const g=getComputedStyle(document.documentElement).getPropertyValue('--spring');if(!calm)all('.bar i,.bars i').forEach(x=>x.animate([{transform:x.closest('.bars')?'scaleY(0)':'scaleX(0)'},{transform:'none'}],{duration:900,delay:200,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}
+ else if(d.task!=null){const t=S.tasks[d.task],was=full();t.d=!t.d;let x=t.d?t.x:-t.x;x+=20*(full()-was);S.bal+=x;S.earned+=x;if(full()!=was)S.streak+=full()?1:-1;draw();all(`[data-task="${d.task}"] [data-amp]`).forEach(pop);if(full()&&!was)setTimeout(party,700)}
+ else if(d.buy!=null){const r=S.rewards[d.buy];S.bal-=r.c;if(r.m)S.run={n:r.n,e:Date.now()+r.m*6e4};draw();$('main').scrollTo({top:0,behavior:'smooth'});toast('Meritat: '+r.n)}
+ else if(d.mood!=null){S.mood=+d.mood;draw();toast(moods[S.mood][2].replace('{p}',proud()))}
+ else if(d.open)sheet(d.open,b);else if('close' in d)sheet(null);
+ else if(d.fear!=null){const i=+d.fear;S.fears=S.fears.includes(i)?S.fears.filter(x=>x!=i):[...S.fears,i];b.classList.toggle('y');b.setAttribute('aria-pressed',S.fears.includes(i))}
+ else if(d.link){const y=S.links.includes(d.link);S.links=y?S.links.filter(x=>x!=d.link):[...S.links,d.link];sheet(null);toast(y?'Deconectat':'Conectat, ca exemplu')}
+ else if(b.id=='play'){S.play=!S.play;draw()}
+ else if(b.id=='next'){S.song++;S.pos=0;S.play=true;draw()}
+ else if(d.own!=null){S.fears=S.fears.filter(x=>x!==d.own);b.remove()}
+ else if(b.id=='other'){$('obox').hidden=!$('obox').hidden;b.setAttribute('aria-expanded',!$('obox').hidden);if(!$('obox').hidden)$('own').focus()}
+ else if(b.id=='addown')addOwn()
+ else if(d.look){[S.look.accent,S.look.bg]=d.look.split(',');setLook();all('.pre button').forEach(x=>x.classList.toggle('y',x==b));if($('ca')){$('ca').value=S.look.accent;$('cb').value=S.look.bg}}
+ else if(d.mode){S.look.mode=d.mode;paint();all('.seg button').forEach(x=>x.classList.toggle('y',x==b))}
+ else if('next' in d){S.ob++;onboard()}
+ else if('apple' in d){toast('Conectarea merge doar în aplicația instalată');if(S.ob<obs.length){S.ob++;onboard()}}
+ else if(b.id=='dare'){S.dare=!S.dare;const x=S.dare?30:-30;S.bal+=x;S.earned+=x;draw();if(S.dare)toast('Curajos. +30 XP')}
+ else if(b.id=='reveal'||b.id=='skip')spin(b)
+ else if(b.id=='end'){S.run=null;draw()}
+ else if(b.id=='bye'){const p=$('party');if(calm)p.classList.remove('on');else p.animate([{opacity:1},{opacity:0}],{duration:450}).onfinish=()=>{p.classList.remove('on');p.innerHTML=''}}
+ else if(b.id=='again'){S.ob=0;onboard()}
+ else if(b.id=='lose'){S.lost=true;draw()}
+ else if(b.id=='fix'){S.bal-=100;S.lost=false;draw();toast('Streak recuperat')}
+ else if(b.id=='plus')setOpen(!open)});
+$('form').addEventListener('submit',e=>{e.preventDefault();const n=$('fn').value.trim(),x=+$('fx').value;if(!n)return;
+ if(S.tab==0){if(full()){S.bal-=20;S.earned-=20;S.streak--}S.tasks.push({n,t:$('ft').value,x,d:0,b:0})}else if(S.tab==1)S.rewards.push({n,c:x,m:$('fl').checked?+$('fm').value:0});else S.spend.unshift({n,v:x,s:'cash'});setOpen(false);draw();toast('Salvat')});
+document.addEventListener('input',e=>{const t=e.target,v=t.value;if(t.id=='name'||t.id=='on')S.name=v.trim();if(t.id=='voice')S.voice=v;if(t.id=='ca'){S.look.accent=v;setLook()}if(t.id=='cb'){S.look.bg=v;setLook()}if(t.id=='cn'){S.look.n=+v;shape()}if(t.id=='fl'){$('lim').hidden=!t.checked;$('morph').style.setProperty('--h',(t.checked?465:385)+'px')}});
+night.addEventListener('change',paint);const mo=new MutationObserver(paint);mo.observe(document.documentElement,{attributeFilter:['data-theme']});setInterval(()=>{clock();if(S.play&&S.links.includes('spotify')){const t=songs[S.song%3][2];S.pos++;if(S.pos>=t){S.song++;S.pos=0;if(S.tab==0)draw()}else if($('seek'))$('seek').style.transform=`scaleX(${S.pos/t})`}},1000);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const boot=d=>{if(d&&d.look)S=d;shown=S.bal;paint();draw();if(S.ob<obs.length)onboard()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
