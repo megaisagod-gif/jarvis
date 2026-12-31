@@ -83,8 +83,8 @@ function handCal() {
 async function startHands() {
   if (HAND.on || HAND.loading) return;
   if (!navigator.mediaDevices?.getUserMedia) return say("This browser can't give me camera access.");
-  if (visionOn) { stopVision(); addMsg("Vision paused: hand control needs the front camera.", "sys"); }
-  HAND.loading = true; $("handsBtn").classList.add("on"); $("handLabel").textContent = "LOADING HAND MODEL…";
+  if (visionOn) { stopVision(); addMsg("Optics paused: the Gauntlet needs the front camera.", "sys"); }
+  HAND.loading = true; $("handsBtn").classList.add("on"); $("handLabel").textContent = "CALIBRATING GAUNTLET…";
   $("hands").hidden = false;
   try {
     if (!HAND.landmarker) {
@@ -98,9 +98,9 @@ async function startHands() {
     HAND.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     const v = $("handVideo"); v.srcObject = HAND.stream; await v.play().catch(() => {});
     HAND.on = true; HAND.loading = false; HAND.lastVideoTime = -1;
-    $("handLabel").textContent = "HAND CONTROL";
+    $("handLabel").textContent = "GAUNTLET ONLINE";
     HAND.raf = requestAnimationFrame(handLoop);
-    say(pick(["Hand control online. Point to move, pinch to tap.", "Gesture interface active. Show me your hand."]));
+    say(pick(["Gauntlet online. Point to move, pinch to tap.", "Gesture interface active. Show me your hand."]));
   } catch (e) {
     HAND.loading = false; stopHands(true);
     const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
@@ -113,7 +113,7 @@ function stopHands(quiet) {
   HAND.on = false; HAND.loading = false; HAND.calibrating = null;
   $("hands").hidden = true; $("handCursor").hidden = true; $("handsBtn").classList.remove("on");
   setHover(null);
-  if (!quiet) say("Hand control offline.");
+  if (!quiet) say("Gauntlet offline.");
 }
 $("handsBtn").onclick = () => HAND.on || HAND.loading ? stopHands() : startHands();
 document.addEventListener("visibilitychange", () => {
@@ -320,8 +320,8 @@ function drawSkeleton(img) {
 
 // ------------------------------------------------------------------ voice commands
 function handCommand(n) {
-  if (/^(hand control|hands?|gesture control|gestures)( on| mode)?$|^(activate|enable|start|turn on) (the )?(hand|gesture)s?( control)?\b/.test(n)) return startHands();
-  if (/^(hand control|hands?|gesture control|gestures) off$|^(deactivate|disable|stop|turn off) (the )?(hand|gesture)s?( control)?\b/.test(n)) { stopHands(); return Promise.resolve(); }
+  if (/^(hand control|hands?|gauntlet|gesture control|gestures)( on| mode)?$|^(activate|enable|start|turn on) (the )?(hand|gesture|gauntlet)s?( control)?\b/.test(n)) return startHands();
+  if (/^(hand control|hands?|gauntlet|gesture control|gestures) off$|^(deactivate|disable|stop|turn off) (the )?(hand|gesture|gauntlet)s?( control)?\b/.test(n)) { stopHands(); return Promise.resolve(); }
   if (/^calibrate( my)? (hands?|gestures?|pinch)\b/.test(n)) return calibrateHands();
   return null;
 }

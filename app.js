@@ -71,7 +71,7 @@ function toast(html, ms = 4000) {
 function setState(s, label) {
   state = s;
   $("reactor").className = "reactor " + s;
-  $("stateLabel").textContent = label || { idle: "Tap to speak", listening: "Listening", thinking: "Thinking", speaking: "Speaking" }[s];
+  $("stateLabel").textContent = label || { idle: "Tap to engage", listening: "Receiving", thinking: "Processing", speaking: "Responding" }[s];
   $("micPill").className = "pill " + (s === "listening" || (wakeMode && s !== "speaking") ? "live" : "");
   $("stopBtn").hidden = !(s === "speaking" || s === "thinking" || document.body.classList.contains("party"));
 }
@@ -213,7 +213,7 @@ function browserSpeak(clean) {
     parts.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p.trim());
       u.lang = voice ? voice.lang : cfg.lang; if (voice) u.voice = voice;
-      u.rate = cfg.rate; u.pitch = 1.02;
+      u.rate = cfg.rate * .94; u.pitch = 1.04;
       if (i === parts.length - 1) u.onend = u.onerror = () => { if (id === speakId) { speaking = false; afterSpeak(); } resolve(); };
       speechSynthesis.speak(u);
     });
@@ -265,7 +265,7 @@ async function elevenAudio(text) {
       headers: { "xi-api-key": cfg.elKey, "Content-Type": "application/json", Accept: "audio/mpeg" },
       body: JSON.stringify({
         text, model_id: cfg.elModel,
-        voice_settings: { stability: .55, similarity_boost: .8, style: .1, use_speaker_boost: true, speed: Math.min(1.2, Math.max(.7, cfg.rate)) },
+        voice_settings: { stability: .62, similarity_boost: .78, style: 0, use_speaker_boost: true, speed: Math.min(1.2, Math.max(.7, cfg.rate * .94)) },
       }),
     });
     if (!res.ok) {
@@ -911,14 +911,14 @@ function workshopCommand(raw, n) {
     if (p) { activeId = p.id; saveProjects(); renderWorkshop(); showTab("workshop"); return say(`Project ${p.codename} loaded. ${p.cur >= 0 ? `We're on step ${p.cur + 1}.` : "We haven't started yet."}`); }
     if (/^project\b/.test(m[0].replace(/^\S+ /, ""))) return say("I don't have a project by that name.");
   }
-  if (/^(vision on|activate vision|turn on (the )?(camera|vision)|enable (the )?(camera|vision)|open (the )?camera|start (the )?camera)\b/.test(n)) return startVision(true);
-  if (/^(vision off|deactivate vision|turn off (the )?(camera|vision)|disable (the )?(camera|vision)|close (the )?camera|stop (the )?camera)\b/.test(n)) { stopVision(); return say("Vision offline."); }
+  if (/^(vision on|optics on|activate (vision|optics)|turn on (the )?(camera|vision)|enable (the )?(camera|vision)|open (the )?camera|start (the )?camera)\b/.test(n)) return startVision(true);
+  if (/^(vision off|optics off|deactivate (vision|optics)|turn off (the )?(camera|vision)|disable (the )?(camera|vision)|close (the )?camera|stop (the )?camera)\b/.test(n)) { stopVision(); return say("Optics offline."); }
   if (visionOn && /^(what do you see|what can you see|describe (this|what you see)|look|scan|take a look|look at this|have a look|what is this|what's this|whats this|check (this|my) (wiring|circuit|build))\b/.test(n))
     return askAI(`${raw}\n(Look closely at the camera frame and answer about what you see. If something looks wrong or risky, say so and how to fix it.)`, { sourceTitle: "Vision" });
   if (/^(scan|take a look|look at this|have a look|what is this|what's this|check (this|my) (wiring|circuit|build))\b/.test(n)) {
     pendingScanQuestion = raw;
     ["camBtn", "wsScan"].forEach(id => { $(id).classList.remove("pulse"); void $(id).offsetWidth; $(id).classList.add("pulse"); });
-    return say("Tap VISION to let me watch through the camera, or the camera icon to send me a photo.");
+    return say("Tap Optics to let me watch through the camera, or the camera icon to send me a photo.");
   }
 
   const p = active();
@@ -967,8 +967,8 @@ function renderWorkshop() {
 
   const p = active(), box = $("workshop");
   if (!p) {
-    $("wsMeta").textContent = "NO PROJECT";
-    box.innerHTML = `<div class="ws-code">WORKSHOP ONLINE</div>
+    $("wsMeta").textContent = "NO BUILD LOADED";
+    box.innerHTML = `<div class="ws-code">THE FORGE IS HOT</div>
       <div class="ws-name">What are we building today?</div>
       <div class="dim">Say <b>“let's build…”</b> and an idea, or tap one below. I'll design the parts list, wiring and step-by-step plan, then talk you through it. Tap the camera to show me your build.</div>
       <div class="ideas"></div>`;
@@ -1054,7 +1054,7 @@ async function startVision(fromVoice = false, quiet = false) {
   if (!navigator.mediaDevices?.getUserMedia) return say("This browser can't give me camera access. It needs HTTPS and a modern browser.");
   try {
     stopStream();
-    if (typeof HAND !== "undefined" && (HAND.on || HAND.loading)) { stopHands(true); addMsg("Hand control paused: vision needs the camera.", "sys"); }
+    if (typeof HAND !== "undefined" && (HAND.on || HAND.loading)) { stopHands(true); addMsg("Gauntlet paused: Optics needs the camera.", "sys"); }
     visionStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
     const v = $("visionVideo");
     v.srcObject = visionStream;
@@ -1063,10 +1063,10 @@ async function startVision(fromVoice = false, quiet = false) {
     visionOn = true;
     $("vision").hidden = false; $("visionBtn").classList.add("on");
     document.querySelector(".core-zone").classList.add("vision-on");
-    if (!quiet) say(pick([`Vision online. Show me what you're working on, ${cfg.title}.`, "Optics online. I'm watching.", "Camera feed is live. Ask me anything about what I see."]));
+    if (!quiet) say(pick([`Optics online. Show me what you're working on, ${cfg.title}.`, "Optics online. I'm watching.", "Camera feed is live. Ask me anything about what I see."]));
   } catch (e) {
     const denied = e.name === "NotAllowedError" || e.name === "SecurityError";
-    say(denied ? (fromVoice ? "I need you to tap the VISION button so the browser lets me use the camera." : "Camera access was denied. Allow the camera for this site in your browser settings.")
+    say(denied ? (fromVoice ? "I need you to tap Optics so the browser lets me use the camera." : "Camera access was denied. Allow the camera for this site in your browser settings.")
                : `I couldn't start the camera: ${e.message}`);
   }
 }
@@ -1087,7 +1087,7 @@ function captureFrame() {
   const f = $("visionFlash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
   return c.toDataURL("image/jpeg", .82).split(",")[1];
 }
-$("visionBtn").onclick = () => visionOn ? (stopVision(), say("Vision offline.")) : startVision();
+$("visionBtn").onclick = () => visionOn ? (stopVision(), say("Optics offline.")) : startVision();
 $("visionFlip").onclick = () => { facing = facing === "user" ? "environment" : "user"; store.set("facing", facing); startVision(false, true); };
 // free the camera when the app goes to the background; resume when it comes back
 document.addEventListener("visibilitychange", () => {
@@ -1150,13 +1150,13 @@ async function bootSequence() {
   };
   let wx = null;
   const wxJob = getWeather(cfg.city).then(w => (wx = w)).catch(() => {});
-  await line("Core systems", "ONLINE");
-  await line("Network uplink", navigator.onLine ? "CONNECTED" : "OFFLINE", navigator.onLine ? "ok" : "warn");
-  await line("Gemini neural link", cfg.key ? "LINKED" : "NO KEY", cfg.key ? "ok" : "warn");
-  await line("Voice synthesis", cfg.engine === "eleven" && cfg.elKey ? "ELEVENLABS" : "BROWSER VOICE");
-  await line("Audio sensors", SR ? "READY" : "UNAVAILABLE", SR ? "ok" : "warn");
-  await line("Optical sensors", navigator.mediaDevices?.getUserMedia ? "READY" : "UNAVAILABLE", navigator.mediaDevices?.getUserMedia ? "ok" : "warn");
-  await line("Workshop database", `${projects.length} PROJECT${projects.length === 1 ? "" : "S"}`);
+  await line("Arc reactor", "STABLE");
+  await line("Satellite uplink", navigator.onLine ? "CONNECTED" : "OFFLINE", navigator.onLine ? "ok" : "warn");
+  await line("Neural core", cfg.key ? "LINKED" : "NO KEY", cfg.key ? "ok" : "warn");
+  await line("Voice matrix", cfg.engine === "eleven" && cfg.elKey ? "ELEVENLABS" : "BROWSER VOICE");
+  await line("Audio array", SR ? "READY" : "UNAVAILABLE", SR ? "ok" : "warn");
+  await line("Optics", navigator.mediaDevices?.getUserMedia ? "READY" : "UNAVAILABLE", navigator.mediaDevices?.getUserMedia ? "ok" : "warn");
+  await line("Forge archive", `${projects.length} PROJECT${projects.length === 1 ? "" : "S"}`);
   await Promise.race([wxJob, wait(1500)]);
   await line("Atmospheric scan", wx ? `${wx.temp}° ${wx.city.toUpperCase()}` : "NO DATA", wx ? "ok" : "warn");
   await wait(350);
@@ -1279,7 +1279,7 @@ $("sBoot").onchange = e => store.set("boot", e.target.checked ? "1" : "0");
 // Simple things are handled instantly and offline; everything else goes to Gemini.
 const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90, half: .5 };
-const HELP = () => `Here's what I can do, ${cfg.title}. Tap HANDS for gesture control: point to move the cursor, pinch to tap, hold an open palm to talk, a fist to silence me, thumbs up for the next step, swipe to switch panels. Say "open AR" for the augmented reality lab, where you build holograms with your hands. Say "good morning" for a daily briefing, "run diagnostics", "red theme" or "gold theme" to repaint the suit, or "house party protocol". Tap VISION and I'll see through the camera: ask me what I see or what's wrong with your build. In the workshop: say "let's build" and an idea, and I'll draw up the parts, wiring and steps, then walk you through them with "next step". Tap the camera to show me your build. I can also brief you on the news, give you the weather, open websites, set timers, and answer pretty much anything through Gemini.`;
+const HELP = () => `Here's what I can do, ${cfg.title}. Tap Gauntlet for gesture control: point to move the cursor, pinch to tap, hold an open palm to talk, a fist to silence me, thumbs up for the next step, swipe to switch panels. Say "open Holo Lab" for the augmented reality lab, where you build holograms with your hands. Say "good morning" for a daily briefing, "run diagnostics", "red theme" or "gold theme" to repaint the suit, or "house party protocol". Tap Optics and I'll see through the camera: ask me what I see or what's wrong with your build. In the workshop: say "let's build" and an idea, and I'll draw up the parts, wiring and steps, then walk you through them with "next step". Tap the camera to show me your build. I can also brief you on the news, give you the weather, open websites, set timers, and answer pretty much anything through Gemini.`;
 
 async function handle(raw) {
   addMsg(raw, "user");
@@ -1307,7 +1307,7 @@ async function handle(raw) {
   if (fun) return fun;
 
   // AR lab: the hand-controlled 3D panel (ar.html), sharing this app's Gemini key
-  if (/^(?:(?:open|launch|start|go to)\s+)?(?:the\s+)?(?:ar|a r|augmented reality|holo(?:gram)? lab|hologram mode)(?:\s+(?:mode|lab|panel))?$/.test(n)) {
+  if (/^(?:(?:open|launch|start|go to)\s+)?(?:the\s+)?(?:ar|a r|augmented reality|holo(?:gram)? ?lab|hologram mode)(?:\s+(?:mode|lab|panel))?$/.test(n)) {
     say(`Opening the AR lab, ${cfg.title}.`); setTimeout(() => { location.href = "ar.html"; }, 1200); return;
   }
 
@@ -1542,7 +1542,7 @@ $("sElVoice").onchange = e => store.set("elVoice", e.target.value);
 $("sElModel").onchange = e => store.set("elModel", e.target.value);
 $("sFx").onchange = e => store.set("fx", e.target.checked ? "1" : "0");
 $("sVoiceTest").onclick = () => speak(cfg.lang.startsWith("ro") ? "Bună ziua. Toate sistemele sunt funcționale." : `Good day, ${cfg.title}. All systems are online.`);
-$("sForget").onclick = () => { history = []; saveHistory(); $("sForget").textContent = "MEMORY ERASED"; };
+$("sForget").onclick = () => { history = []; saveHistory(); $("sForget").textContent = "MEMORY WIPED"; };
 
 // ------------------------------------------------------------------ boot
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -1550,8 +1550,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.ser
 (function boot() {
   const h = new Date().getHours();
   const greet = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  addMsg(`${greet}, ${cfg.title}. All systems online. Tap the orb to speak.`, "jarvis");
-  if (!cfg.key) addMsg("Gemini API key not configured. Open settings (gear icon, top right) to enable conversation and news.", "sys");
+  addMsg(`${greet}, ${cfg.title}. All systems online. Tap the core to engage.`, "jarvis");
+  if (!cfg.key) addMsg("Gemini API key not configured. Open Systems (gear icon, top right) to enable conversation and news.", "sys");
   if (!SR) addMsg("This browser doesn't support voice input. Typing still works. For voice, use Chrome, Edge, or Safari.", "sys");
   if (location.protocol === "http:" && !/^(localhost|127\.)/.test(location.hostname))
     addMsg("Microphone requires HTTPS. Open this app over https:// or from localhost.", "sys");
