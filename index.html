@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>JARVIS</title>
+<title>ella.</title>
 <meta name="description" content="Voice assistant powered by Gemini">
 <meta name="theme-color" content="#fbfbfd" id="themeColor">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="apple-mobile-web-app-title" content="ella.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +21,7 @@
 <body>
 
 <header class="hud">
-  <span class="brand">JARVIS</span>
+  <span class="brand">ella.</span>
   <div class="glance">
     <span id="hudTime">--:--</span>
     <span class="dot-sep"></span><span id="hudDate">---</span>
@@ -47,7 +47,7 @@
       <div class="v-flash" id="visionFlash"></div>
       <button type="button" class="mini v-flip" id="visionFlip" aria-label="Switch camera">Flip</button>
     </div>
-    <div class="reactor idle" id="reactor" role="button" tabindex="0" aria-label="Talk to JARVIS">
+    <div class="reactor idle" id="reactor" role="button" tabindex="0" aria-label="Talk to Ella">
       <div class="orb-halo"></div>
       <canvas class="orb-viz" id="orbViz" aria-hidden="true"></canvas>
       <div class="reactor-label" id="stateLabel">Tap to engage</div>
@@ -60,12 +60,12 @@
     </article>
     <div class="controls">
       <button class="btn primary" id="talkBtn" hidden><span class="dot"></span>Talk</button>
-      <button class="btn" id="visionBtn" title="Let JARVIS see through the camera">Optics</button>
-      <button class="btn" id="handsBtn" title="Control JARVIS with hand gestures">Gauntlet</button>
+      <button class="btn" id="visionBtn" title="Let Ella see through the camera">Optics</button>
+      <button class="btn" id="handsBtn" title="Control Ella with hand gestures">Gauntlet</button>
       <a class="btn" id="arBtn" href="ar.html" title="Augmented reality lab: build holograms with your hands">Holo Lab</a>
       <button class="btn" id="wsBtn" title="Build projects step by step">The Forge</button>
       <button class="btn" id="histBtn" title="Full conversation">Archive</button>
-      <button class="btn" id="wakeBtn" title="Always listen for 'Jarvis'">Sentry</button>
+      <button class="btn" id="wakeBtn" title="Always listen for 'Ella'">Sentry</button>
       <button class="btn danger" id="stopBtn" hidden>Stand down</button>
     </div>
   </section>
@@ -99,7 +99,7 @@
 </section>
 
 <form class="cmdbar" id="cmdForm" autocomplete="off">
-  <button type="button" class="cam" id="camBtn" aria-label="Show JARVIS a photo" title="Show JARVIS a photo">
+  <button type="button" class="cam" id="camBtn" aria-label="Show Ella a photo" title="Show Ella a photo">
     <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
   </button>
   <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
@@ -121,7 +121,7 @@
         <small id="sTestOut">gemini-flash-latest always points to Google's newest Flash model.</small>
       </label>
       <label><span><input type="checkbox" id="sSearch" checked> Use Google Search for live info (news, facts)</span></label>
-      <label>How should JARVIS address you
+      <label>How should Ella address you
         <input id="sTitle" placeholder="sir">
       </label>
       <label>Home city (weather)
@@ -146,7 +146,7 @@
       </label>
       <label>ElevenLabs API key
         <div class="row"><input id="sElKey" type="password" placeholder="From elevenlabs.io → Developers → API keys" autocomplete="off"><button type="button" class="mini" id="sElTest">Test</button></div>
-        <small id="sElOut">Also stored only on this device. If ElevenLabs fails or runs out of credits, JARVIS falls back to the browser voice.</small>
+        <small id="sElOut">Also stored only on this device. If ElevenLabs fails or runs out of credits, Ella falls back to the browser voice.</small>
       </label>
       <label>ElevenLabs voice
         <select id="sElVoice"></select>
@@ -189,8 +189,8 @@
 <!-- boot sequence: also the first tap that lets the browser play sound -->
 <div class="boot" id="boot" hidden>
   <div class="boot-inner">
-    <div class="boot-title">JARVIS</div>
-    <div class="boot-sub">Just A Rather Very Intelligent System</div>
+    <div class="boot-title">ella.</div>
+    <div class="boot-sub">Enhanced Logic &amp; Learning Assistant</div>
     <div class="boot-lines mono" id="bootLines"></div>
     <button class="btn primary" id="bootBtn" type="button">Power up</button>
   </div>

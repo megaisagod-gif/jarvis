@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-J.A.R.V.I.S. is an Iron Man–style voice assistant built as a **static PWA**: vanilla JS, HTML and CSS. There is no build step, no package.json and no backend. It is hosted on GitHub Pages from `main`, at the repo root (`.nojekyll` is present).
+J.A.R.V.I.S. (shown to the user as **"ella."**, with a female voice; the repo, code and `jarvis.` storage keys keep the old name) is an Iron Man–style voice assistant built as a **static PWA**: vanilla JS, HTML and CSS. There is no build step, no package.json and no backend. It is hosted on GitHub Pages from `main`, at the repo root (`.nojekyll` is present).
 
 - The UI text and JARVIS's spoken replies are in English.
 - The owner writes in Romanian and uses an iPad and a Mac.

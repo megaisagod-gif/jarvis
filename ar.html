@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JARVIS · AR</title>
+<title>ella. · AR</title>
 <style>
 :root{--ink:#fff;--soft:#ffffffa8;--line:#ffffff2e;--hot:#ffb057;--pane:#0b0d0fd9}
 *{box-sizing:border-box;min-width:0}
@@ -97,11 +97,11 @@ body.holo{--hot:#6fe0ff}body.holo[data-me=full] #v,body.holo #vc{filter:brightne
 <dt>Pocnit</dt><dd>Cu Infinity Gauntlet: mijlociu + mare, apoi lovește palma. Pornește puterile montate.</dd>
 <dt>Palmă deschisă, cu armură</dt><dd>Cu armura de metal, încarci repulsorul și tragi.</dd>
 <dt>Repulsor</dt><dd>Cu mănușile Iron Man din metal, palma deschisă trage și sparge obiectul cel mai apropiat. Bucățile cad cu fizică.</dd>
-<dt>Antrenează mâna</dt><dd>Din „Mai mult”: faci 10 gesturi câte 3 secunde și JARVIS învață mâna ta. La final îți spune precizia.</dd>
+<dt>Antrenează mâna</dt><dd>Din „Mai mult”: faci 10 gesturi câte 3 secunde și ella. învață mâna ta. La final îți spune precizia.</dd>
 <dt>Joc de baschet</dt><dd>Din „Mai mult”: 60 de secunde, coșul se mișcă, aruncă mingea cu index + mare. Recordul se salvează.</dd>
 <dt>Masa mea</dt><dd>Din „Mai mult”: ții palma pe masă 3 secunde. Apoi obiectele lăsate din mână cad și sar pe masă.</dd>
-<dt>Scanează</dt><dd>Ții un obiect real în fața camerei și JARVIS îl reface ca hologramă 3D (cere cheia Gemini).</dd>
-<dt>„JARVIS, …”</dt><dd>Cu „Ascultă mereu” pornit: „JARVIS, joc de baschet”, „JARVIS, șterge tot”, „JARVIS, scanează”, „JARVIS, fă un cub roșu”.</dd>
+<dt>Scanează</dt><dd>Ții un obiect real în fața camerei și ella. îl reface ca hologramă 3D (cere cheia Gemini).</dd>
+<dt>„Ella, …”</dt><dd>Cu „Ascultă mereu” pornit: „Ella, joc de baschet”, „Ella, șterge tot”, „Ella, scanează”, „Ella, fă un cub roșu”.</dd>
 <dt>Săgeata din margine</dt><dd>Ascunzi sau aduci panoul. Din „Mai mult” ascunzi fiecare widget.</dd>
 <dt>Două mâini, index</dt><dd>Depărtează-le pentru zoom. Dacă ții un obiect, îl întinzi.</dd>
 <dt>Semnul păcii</dt><dd>Lamă: treci mâna peste obiect, apoi strânge degetele ca să tai.</dd>
@@ -111,14 +111,14 @@ body.holo{--hot:#6fe0ff}body.holo[data-me=full] #v,body.holo #vc{filter:brightne
 <dt>Pumn, ținut</dt><dd>Centrezi vederea.</dd></dl></div>
 <div id="stat" hidden></div><div id="toast" role="status"></div>
 <input id="file" type="file" multiple hidden accept=".stl,.obj,.glb,.step,.stp">
-<div id="setup"><form id="sf"><h1>Panou JARVIS</h1><div id="err" role="alert"></div>
+<div id="setup"><form id="sf"><h1>Panou ella.</h1><div id="err" role="alert"></div>
 <button id="go">Pornește camera</button><button type="button" id="nocam">Folosește mouse-ul</button>
 <details><summary>Opțiuni</summary>
 <label>Camera <select id="cam"><option value="">Automat (iPhone, dacă apare)</option></select></label>
 <label>Sensibilitate degete <select id="sens"><option value=".85">Strictă, mai puține apăsări din greșeală</option><option value="1" selected>Normală</option><option value="1.2">Sensibilă, prinde mai ușor</option></select></label>
 <label>Precizie detecție <select id="det"><option value="640" selected>Normală, cea mai rapidă</option><option value="960">Mare, degete mai precise de departe</option><option value="1280">Maximă, pentru laptop puternic</option></select></label>
 <label>Mâini urmărite <select id="nh"><option value="2" selected>2, o persoană</option><option value="4">4, două persoane</option></select></label>
-<label>Cheie API Gemini <input class="txt" id="key" type="password" autocomplete="off" placeholder="Aceeași cheie ca în aplicația JARVIS"></label> <label>Cheie ElevenLabs, vocea Jessica <input class="txt" id="elkey" type="password" autocomplete="off" placeholder="Opțional. Fără ea vorbește vocea browserului"></label>
+<label>Cheie API Gemini <input class="txt" id="key" type="password" autocomplete="off" placeholder="Aceeași cheie ca în aplicația ella."></label> <label>Cheie ElevenLabs, vocea Jessica <input class="txt" id="elkey" type="password" autocomplete="off" placeholder="Opțional. Fără ea vorbește vocea browserului"></label>
 <label>Model AI <select id="model"><option value="gemini-3.8-flash">Gemini 3.8 Flash, recomandat</option><option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite, cel mai rapid</option></select></label></details>
 <p>Imaginea camerei nu pleacă de pe laptop. Întrebările către AI și vocea ajung la Google.</p></form></div>
 
@@ -271,7 +271,7 @@ const act={style:()=>{holo=!holo;try{localStorage.setItem('jarvis-stil',holo?'ho
 const mkb=l=>l.map(([a,t])=>`<button data-a="${a}">${t}</button>`).join('');
 const I={cut:['Taie','<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.500L20 18M8.500 16.500L20 6"/>'],dup:['Duplică','<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'],glass:['Transparent','<path d="M12 3c4 4.500 6 7.500 6 10.500a6 6 0 01-12 0C6 10.500 8 7.500 12 3z"/><path d="M12 7v12"/>'],del:['Șterge','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],undo:['Înapoi','<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>'],out:['Micșorează','<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>'],in:['Mărește','<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/>'],fit:['Centrează','<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2"/>'],more:['Mai mult','<path d="M4 7h16M4 12h16M4 17h16"/>']};
 $('dock').innerHTML=Object.entries(I).map(([a,[t,p]])=>`<button data-a="${a}" aria-label="${t}" title="${t}"><svg class="i" viewBox="0 0 24 24">${p}</svg></button>`).join('');
-$('moreb').innerHTML=mkb([['sync','Imagine lipită de mână'],['arm','Mănuși Iron Man: pornit/oprit'],['suit','Cheamă mănușile'],['forge','Metal / hologramă'],['style','Stil hologramă'],['sound','Sunete'],['wear','Pune obiectul pe mână'],['wclock','Ceas'],['wwx','Vreme'],['wtiles','Butoane mari'],['panel','Tot panoul'],['join','Unește piesele'],['split','Desparte'],['magnet','Magnet'],['t5','Timer +5 min'],['dim','Luminozitate fundal'],['me','Imaginea mea'],['side','Mută panoul'],['open','Deschide fișier'],['stl','Salvează STL'],['clear','Golește scena'],['fps','Viteză'],['cfg','Setări'],['learn','Antrenează mâna'],['unlearn','Uită antrenamentul'],['bball','Joc de baschet'],['table','Masa mea'],['ear','Ascultă mereu: „JARVIS, …”'],['whatis','Ce e asta? (recunoaște obiectul)'],['scan','Scanează obiectul'],['boom','Distruge obiectul ales'],['holo','Hologramă pe palmă']]);
+$('moreb').innerHTML=mkb([['sync','Imagine lipită de mână'],['arm','Mănuși Iron Man: pornit/oprit'],['suit','Cheamă mănușile'],['forge','Metal / hologramă'],['style','Stil hologramă'],['sound','Sunete'],['wear','Pune obiectul pe mână'],['wclock','Ceas'],['wwx','Vreme'],['wtiles','Butoane mari'],['panel','Tot panoul'],['join','Unește piesele'],['split','Desparte'],['magnet','Magnet'],['t5','Timer +5 min'],['dim','Luminozitate fundal'],['me','Imaginea mea'],['side','Mută panoul'],['open','Deschide fișier'],['stl','Salvează STL'],['clear','Golește scena'],['fps','Viteză'],['cfg','Setări'],['learn','Antrenează mâna'],['unlearn','Uită antrenamentul'],['bball','Joc de baschet'],['table','Masa mea'],['ear','Ascultă mereu: „Ella, …”'],['whatis','Ce e asta? (recunoaște obiectul)'],['scan','Scanează obiectul'],['boom','Distruge obiectul ales'],['holo','Hologramă pe palmă']]);
 const lit={sync:()=>syncOn,arm:()=>armOn,style:()=>holo,sound:()=>sound,suit:()=>suitOn,wear:()=>!!worn,wclock:()=>!hid.has('clock'),wwx:()=>!hid.has('wx'),wtiles:()=>!hid.has('tiles'),panel:()=>!hid.has('panel'),gal:()=>!$('gal').hidden,cut:()=>cutMode,ai:()=>!$('ai').hidden,more:()=>!$('more').hidden,help:()=>!$('help').hidden,magnet:()=>magnet,fps:()=>!$('stat').hidden};
 function paint(){rt=-1e9;for(const b of document.querySelectorAll('[data-a]'))b.classList.toggle('on',!!lit[b.dataset.a]?.())}
 for(const d of['dock','moreb','tiles'])$(d).onclick=e=>{const b=e.target.closest('button');if(b){act[b.dataset.a](e.isTrusted);paint()}};$('edge').onclick=()=>{act.panel();paint()};
@@ -331,7 +331,7 @@ function frameDone(){const n=performance.now();if(lastMsg)iv+=(Math.min(300,n-la
 const why=x=>({NotAllowedError:/system/i.test(x.message)?'macOS blochează camera pentru browser.\nConfigurări sistem > Intimitate și securitate > Cameră > activează browserul, apoi închide-l cu Cmd + Q și redeschide-l.':'Accesul la cameră este blocat.\nApasă iconița din stânga adresei și permite Camera, apoi reîncarcă pagina. Verifică și în Configurări sistem > Intimitate și securitate > Cameră.',
  NotFoundError:'Nu am găsit nicio cameră.',NotReadableError:'Camera este folosită de altă aplicație. Închide FaceTime, Zoom sau Photo Booth și încearcă din nou.',OverconstrainedError:'Camera aleasă nu mai este conectată. Alege alta.'}[x.name]||x.message||String(x));
 $('sf').onsubmit=async e=>{e.preventDefault();const step=t=>$('go').textContent=t;$('err').textContent='';$('go').disabled=true;step('Aștept camera… apasă „Permite”');try{
- if(self!==top||!navigator.mediaDevices?.getUserMedia)throw Error('Aici nu există acces la cameră.\nSalvează jarvis.html pe Mac și deschide-l în Opera GX sau Chrome, nu în previzualizare.');
+ if(self!==top||!navigator.mediaDevices?.getUserMedia)throw Error('Aici nu există acces la cameră.\nSalvează ella.html pe Mac și deschide-l în Opera GX sau Chrome, nu în previzualizare.');
  const want=$('cam').value;await openCam(want);if(!want){const p=(await cams()).find(isPhone);if(p&&p.deviceId!==nowId()){step('Trec pe iPhone…');await openCam(p.deviceId).catch(()=>openCam(''))}}
  await listCams();step('Se încarcă detecția mâinii…');if(!worker)await startTracking();busy=false;pump(++runId);$('setup').hidden=true;toast('Prinde cubul între index și degetul mare',6000)}
  catch(x){console.error(x);$('err').textContent=why(x)+(x.name&&x.name!=='Error'?`\n(${x.name})`:'')}$('go').disabled=false;step('Pornește camera')};
@@ -766,7 +766,7 @@ function dunk(p,to,opt={}){if(!parts.includes(p))return;const set=mates(p),c0=at
 
 
 /* =====================================================================
-   JARVIS FINAL: funcțiile noi
+   ella. FINAL: funcțiile noi
    ===================================================================== */
 const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const save1=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},load1=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -906,25 +906,25 @@ function holoTick(n,dt){const q=holo2;if(!q)return;if(!q.set.every(o=>parts.incl
 function holoHud(n){const q=holo2;if(!q||q.sx===undefined)return;g.save();const gr=g.createLinearGradient(q.px,q.py,q.sx,q.sy);gr.addColorStop(0,HOT);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.globalAlpha=.35;
  g.beginPath();g.moveTo(q.px-14,q.py);g.lineTo(q.sx-70,q.sy+10);g.lineTo(q.sx+70,q.sy+10);g.lineTo(q.px+14,q.py);g.closePath();g.fill();g.globalAlpha=.8;g.strokeStyle=HOT;g.lineWidth=1.5;g.beginPath();g.ellipse(q.px,q.py,26,7,0,0,7);g.stroke();g.restore()}
 
-/* ---------- 5. voce: „JARVIS, …” fără să apeși nimic ---------- */
+/* ---------- 5. voce: „Ella, …” fără să apeși nimic ---------- */
 const EAR={on:false,rec:null,wait:0,fails:0};
-function earToggle(){EAR.on=!EAR.on;save1('jarvis-ear',EAR.on?'1':'0');if(EAR.on){earStart();toast('Te ascult. Spune „JARVIS” și comanda, de exemplu „JARVIS, joc de baschet”.',5000)}else{EAR.rec?.stop();EAR.rec=null;toast('Nu mai ascult',1500)}paint()}
+function earToggle(){EAR.on=!EAR.on;save1('jarvis-ear',EAR.on?'1':'0');if(EAR.on){earStart();toast('Te ascult. Spune „Ella” și comanda, de exemplu „Ella, joc de baschet”.',5000)}else{EAR.rec?.stop();EAR.rec=null;toast('Nu mai ascult',1500)}paint()}
 function earStart(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S){EAR.on=false;paint();return toast('Browserul ăsta nu are recunoaștere vocală. În Chrome merge.',6000)}
  if(EAR.rec)return;const r=new S;r.lang='ro-RO';r.continuous=true;r.interimResults=false;
  r.onresult=e=>{EAR.fails=0;for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)earHeard(e.results[i][0].transcript)};
  r.onerror=e=>{if(['not-allowed','service-not-allowed','network','audio-capture','language-not-supported'].includes(e.error)){EAR.on=false;paint();toast(e.error==='network'||e.error==='service-not-allowed'||e.error==='language-not-supported'?'Recunoașterea vocală nu merge în acest browser. În Opera GX e posibil să nu fie suportată; în Chrome merge.':'Nu am acces la microfon: '+e.error,7000)}};
  r.onend=()=>{EAR.rec=null;if(EAR.on&&++EAR.fails<30)setTimeout(()=>{if(EAR.on&&!EAR.rec)earStart()},350)};try{r.start();EAR.rec=r}catch{EAR.rec=null}}
-const WAKE=/\b(jarvis|jarvi|jarviss|jervis|garvis|djarvis|giarvis|jarwis)\b[,.!]?\s*/;
+const WAKE=/\b(ella|ela|elle|ellah|jarvis|jarvi|jarviss|jervis|garvis|djarvis|giarvis|jarwis)\b[,.!]?\s*/;
 function earHeard(t){const n=nrm(t).trim(),m=n.match(WAKE),now=now_();let cmd;
  if(m)cmd=n.slice(m.index+m[0].length).trim();else if(now-EAR.wait<6000)cmd=n;else return;
- if(!cmd){EAR.wait=now;tone(800,1200,.12,'sine',.05);toast('Da?',2000);return}EAR.wait=0;voiceCmd(cmd,(m?t.replace(/^.*?\b(jarvis|jarvi|jarviss|jervis|garvis|djarvis|giarvis|jarwis)\b[\s,.!]*/i,''):t).trim()||cmd)}
+ if(!cmd){EAR.wait=now;tone(800,1200,.12,'sine',.05);toast('Da?',2000);return}EAR.wait=0;voiceCmd(cmd,(m?t.replace(/^.*?\b(ella|ela|elle|ellah|jarvis|jarvi|jarviss|jervis|garvis|djarvis|giarvis|jarwis)\b[\s,.!]*/i,''):t).trim()||cmd)}
 const VCMD=[[/^(ce (e|este) asta|ce-?i asta|ce tin in mana|ce vezi)\b/,()=>whatIs()],[/^(sterge|goleste) tot|^goleste scena/,()=>act.clear()],[/^(sterge|elimina)( obiectul)?$/,()=>del()],[/^(inapoi|anuleaza|undo)/,()=>act.undo()],[/^centr/,()=>fit()],[/^(mareste|apropie|zoom in)/,()=>act.in()],[/^(micsoreaza|departeaza|zoom out)/,()=>act.out()],
  [/^(deschide |arata )?galeri/,()=>act.gal()],[/^(duplica|copiaza)/,()=>dup()],[/manusi|iron ?man|armur/,()=>act.suit()],[/gauntlet|cristal|infinit/,()=>zenToggle()],[/^pocneste|^snap/,()=>doSnap()],[/baschet|basket/,()=>gameStart()],
  [/antreneaza|invata mana|calibr/,()=>learnStart()],[/^(arata.*masa|masa mea|gaseste masa|seteaza masa)/,()=>tableStart()],[/^(distruge|sparge|explodeaza)/,()=>sel?shatter(sel):toast('Alege întâi un obiect')],[/^scaneaz/,()=>scanObj()],
  [/hologram/,()=>hands[0]?palmHolo(hands[0]):toast('Arată palma la cameră')],[/^(opreste|stop|gata)( jocul)?$/,()=>{if(GAME.on)gameEnd(true);else if(ML.on)learnStop();else stopVoice()}]];
 function voiceCmd(cmd,raw){const f=VCMD.find(([r])=>r.test(cmd));toast('„'+raw+'”',2200);if(f){tone(600,900,.08,'sine',.04);f[1]();paint()}else{if($('ai').hidden)show('ai');ask(raw)}}
 
-/* ---------- 6. ideea mea: scanare. Ții un obiect real în fața camerei și JARVIS îl reface ca hologramă 3D ---------- */
+/* ---------- 6. ideea mea: scanare. Ții un obiect real în fața camerei și ella. îl reface ca hologramă 3D ---------- */
 const SCAN={t0:0};
 async function scanObj(){if(!vid.videoWidth)return toast('Pornește camera ca să scanez',4000);if(!$('key').value.trim())return toast('Pune cheia API Gemini în Setări ca să scanez.',6000);if(thinking)return toast('Încă lucrez la cererea de dinainte',2500);
  SCAN.t0=now_();tone(300,1500,1.3,'sine',.05);const b64=snap();if($('ai').hidden)show('ai');
@@ -1000,17 +1000,17 @@ async function speak(s){if(!s)return;stopVoice();const n=voiceN,k=$('elkey')?.va
   const b=await r.blob();if(n!==voiceN)return;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(b);VOICE.src=voiceUrl;await VOICE.play()}
  catch(e){if(n!==voiceN)return;if(!elWarned){elWarned=true;toast('Vocea Jessica: '+(e.message==='Failed to fetch'?'nu mă pot conecta la ElevenLabs':e.name==='NotAllowedError'?'atinge ecranul o dată ca să pot vorbi':e.message)+'. Folosesc vocea browserului.',7000)}speakBrowser(s)}}
 $('talk').onsubmit=e=>{e.preventDefault();const q=$('ask').value.trim();if(q){$('ask').value='';ask(q)}};
-let rec;$('mic').onclick=()=>{if(EAR.on)return toast('Te ascult deja: spune „JARVIS” și comanda.',3000);const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S){toast('Vocea merge doar în Chrome sau Edge.');return}if(rec){rec.stop();return}stopVoice();
+let rec;$('mic').onclick=()=>{if(EAR.on)return toast('Te ascult deja: spune „Ella” și comanda.',3000);const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S){toast('Vocea merge doar în Chrome sau Edge.');return}if(rec){rec.stop();return}stopVoice();
  rec=new S;rec.lang='ro-RO';rec.interimResults=true;$('mic').textContent='Te ascult…';let txt='';rec.onresult=e=>{txt=[...e.results].map(r=>r[0].transcript).join('');$('ask').value=txt};rec.onerror=e=>toast(e.error==='network'?'Recunoașterea vocală nu merge în acest browser. Scrie sau folosește dictarea macOS.':'Microfon: '+e.error,6000);rec.onend=()=>{rec=null;$('mic').textContent='Vorbește';if(txt){$('ask').value='';ask(txt)}};rec.start()};
 style();if(!load()){spawn('Forme',0);undo.length=0}fit();pivot.quaternion.copy(qT);requestAnimationFrame(frame);
 window.__t={ML,GAME,TABLE,EAR,FALL,DEBRIS,mlFeat,mlUse,mlEval,learnStart,gameStart,gameEnd,throwPart,shatter,repulsorHit,palmHolo,holo:()=>holo2,dropToTable,tableApply,earHeard,voiceCmd,scanObj,ask,pose,lit,dunk,letGo,hoop,aim,binAt,gear,equip,useTool,zen,doSnap,crystalGrab,slotAt,sW,suit,wearSuit,wearItem,placeReal,body,onBody,near,POW,hurl,wearOn,sentry,detonate,TOOLS,at3,alive,suit:()=>pool,worn:()=>worn,ex:()=>ex,startTracking,handFrame,two:()=>two,glide,onHands,vid,P,slice,parts:()=>parts,sel:()=>sel,scr,handles,spawn,select,fit,join,begin,act,hands:()=>hands,view:()=>({zoomT,q:qT.toArray()}),GAL,center,boxOf,cutLine,THREE,snapNow,undo};
-</script><a id="toApp" href="./" title="Înapoi la JARVIS">‹ JARVIS</a>
+</script><a id="toApp" href="./" title="Înapoi la ella.">‹ ella.</a>
 <style>#toApp{position:fixed;left:14px;top:14px;z-index:60;padding:7px 13px;border-radius:999px;background:rgba(10,14,18,.72);color:#cfeffc;font:600 13px/1 system-ui,sans-serif;text-decoration:none;letter-spacing:.04em;border:1px solid rgba(120,200,255,.25);backdrop-filter:blur(8px)}#toApp:hover{background:rgba(20,40,55,.85)}</style>
 <script>
-// Shared with the main JARVIS app: same Gemini key ("jarvis.key"), ElevenLabs key ("jarvis.elKey") and model ("jarvis.model").
+// Shared with the main ella. app: same Gemini key ("jarvis.key"), ElevenLabs key ("jarvis.elKey") and model ("jarvis.model").
 (function(){const g=k=>{try{return localStorage.getItem('jarvis.'+k)}catch{return null}},st=(k,v)=>{try{localStorage.setItem('jarvis.'+k,v)}catch{}};
 const sel=document.getElementById('model');
 for(const[id,k]of[['key','key'],['elkey','elKey']]){const e=document.getElementById(id);if(!e)continue;if(!e.value)e.value=g(k)||'';const sv=()=>{const v=e.value.trim();if(v)st(k,v)};e.addEventListener('input',sv);e.addEventListener('change',sv)}
-if(sel){const m=g('model')||'gemini-flash-latest';let o=[...sel.options].find(x=>x.value===m);if(!o){o=new Option(m+' (din JARVIS)',m);sel.insertBefore(o,sel.firstChild)}sel.value=m}})();
+if(sel){const m=g('model')||'gemini-flash-latest';let o=[...sel.options].find(x=>x.value===m);if(!o){o=new Option(m+' (din ella.)',m);sel.insertBefore(o,sel.firstChild)}sel.value=m}})();
 </script>
 </body></html>

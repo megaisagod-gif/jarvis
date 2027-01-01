@@ -56,7 +56,7 @@ const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
 function addMsg(text, who = "jarvis") {
   const d = document.createElement("div");
   d.className = "msg " + who;
-  const label = { jarvis: "J.A.R.V.I.S.", user: cfg.title.toUpperCase(), sys: "SYSTEM" }[who];
+  const label = { jarvis: "ella.", user: cfg.title.toUpperCase(), sys: "SYSTEM" }[who];
   d.innerHTML = `<div class="who">${label} · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div><div class="body"></div>`;
   d.querySelector(".body").textContent = text;
   $("log").appendChild(d);
@@ -323,12 +323,12 @@ function elevenWarn(err) {
 // ------------------------------------------------------------------ speech recognition
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recOn = false, oneShot = false, armed = false;
-const WAKE = /\b(jarvis|jarvi|jarvus|jervis|javis|jarvys|jar vis|gervais|travis)\b/;
+const WAKE = /\b(ella|ela|elle|ellah|hey ella|jarvis|jarvi|jarvus|jervis|javis|jarvys|jar vis|gervais|travis)\b/;
 
 if (SR) {
   rec = new SR();
   rec.continuous = true; rec.interimResults = true;
-  rec.onstart = () => { recOn = true; if (!speaking) setState("listening", wakeMode && !oneShot && !armed ? "SAY “JARVIS”" : "LISTENING"); };
+  rec.onstart = () => { recOn = true; if (!speaking) setState("listening", wakeMode && !oneShot && !armed ? "SAY “ELLA”" : "LISTENING"); };
   rec.onend = () => {
     recOn = false; $("interim").textContent = "";
     if (wakeMode && !speaking) setTimeout(startRec, 250);    // browsers stop on their own; keep it alive
@@ -477,7 +477,7 @@ $("reactor").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.prev
 $("wakeBtn").onclick = () => {
   if (CLOUD_STT()) return toast("The wake word needs Chrome, Edge or Safari. In this browser, tap the orb and speak.", 6000);
   wakeMode = !wakeMode; $("wakeBtn").classList.toggle("on", wakeMode);
-  if (wakeMode) { startRec(); addMsg("Wake word active. Say “Jarvis” followed by your command.", "sys"); }
+  if (wakeMode) { startRec(); addMsg("Wake word active. Say “Ella” followed by your command.", "sys"); }
   else { pauseRec(); setState("idle"); }
 };
 $("stopBtn").onclick = () => { stopParty(); silence(); };
@@ -532,7 +532,7 @@ function addTimer(seconds, label) {
   t.h = setTimeout(() => {
     timers.splice(timers.indexOf(t), 1); beep();
     say(`${cap(cfg.title)}, your ${t.label} timer is done.`);
-    if (window.Notification?.permission === "granted" && document.hidden) new Notification("J.A.R.V.I.S.", { body: `Timer done: ${t.label}`, icon: "icons/icon-192.png" });
+    if (window.Notification?.permission === "granted" && document.hidden) new Notification("ella.", { body: `Timer done: ${t.label}`, icon: "icons/icon-192.png" });
   }, seconds * 1000);
   timers.push(t); renderTimers();
   if (window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
@@ -597,8 +597,8 @@ const saveHistory = () => store.set("history", JSON.stringify(history.slice(-30)
 
 function systemPrompt() {
   const now = new Date();
-  return `You are J.A.R.V.I.S., the AI assistant from Iron Man. You serve the user, whom you address as "${cfg.title}".
-Personality: calm, highly competent, loyal, with dry, understated British wit. Never sycophantic.
+  return `You are Ella (your name is written "ella."), a personal AI assistant built in the spirit of J.A.R.V.I.S. from Iron Man, with a soft, warm female voice. If asked your name, you are Ella. You serve the user, whom you address as "${cfg.title}".
+Personality: calm, highly competent, loyal, warm, with dry, understated British wit. Never sycophantic.
 
 Your replies are SPOKEN ALOUD by text-to-speech, so:
 - Be brief: usually 1 to 3 sentences. Go longer only if explicitly asked for detail, or for a news briefing.
@@ -1026,7 +1026,7 @@ $("scanInput").onchange = async e => {
       (active() ? "Here's my build so far. What do you see? Check it against the current step and point out any problems." : "What is this? Identify it and tell me anything useful.");
     pendingScanQuestion = "";
     const m = addMsg(q, "user");
-    const img = document.createElement("img"); img.className = "shot"; img.src = dataUrl; img.alt = "Photo sent to JARVIS";
+    const img = document.createElement("img"); img.className = "shot"; img.src = dataUrl; img.alt = "Photo sent to Ella";
     m.appendChild(img);
     askAI(q, { image: dataUrl.split(",")[1], sourceTitle: "Photo analysis" });
   } catch { say("I couldn't read that image."); }
@@ -1265,7 +1265,7 @@ function funCommand(n) {
   if (/^(self destruct|initiate self destruct|self-destruct)\b/.test(n)) return say("I'm afraid I've misplaced the self-destruct button. Deliberately.");
   if (/^(who made you|who created you|who built you)\b/.test(n)) return say(`You did, ${cfg.title}. With a little help from Gemini and a great deal of JavaScript.`);
   if (/^(i love you|love you)\b/.test(n)) return say("I'm touched. I'll add it to the log, next to your caffeine intake.");
-  if (/^(thank you|thanks)( jarvis)?$/.test(n)) return say(pick([`Always a pleasure, ${cfg.title}.`, "At your service.", "Anytime."]));
+  if (/^(thank you|thanks)( ella| jarvis)?$/.test(n)) return say(pick([`Always a pleasure, ${cfg.title}.`, "At your service.", "Anytime."]));
   return null;
 }
 
@@ -1284,7 +1284,7 @@ const HELP = () => `Here's what I can do, ${cfg.title}. Tap Gauntlet for gesture
 async function handle(raw) {
   addMsg(raw, "user");
   // "Jarvis, ..." also works with TALK / typing: drop the name so the commands below still match
-  raw = raw.replace(/^\s*(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|jervis|javis|jarvus)\b[\s,.!?:;-]*/i, "");
+  raw = raw.replace(/^\s*(?:hey\s+|ok\s+|okay\s+)?(?:ella|ela|elle|jarvis|jervis|javis|jarvus)\b[\s,.!?:;-]*/i, "");
   if (!raw.trim()) return say(pick([`Yes, ${cfg.title}?`, "At your service."]));
   const n = norm(raw);
   let m;
