@@ -1,5 +1,5 @@
 // Offline cache for the app shell. API calls (Gemini, weather) always go to the network.
-const CACHE = "jarvis-v4.3.0";
+const CACHE = "jarvis-v4.3.1";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest",
   "hands.js", "ar.html", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
